@@ -32,7 +32,8 @@ const magicFrames = {
   lens: 'searchglow',
 };
 const shot = (beat) => (typeof beat === 'string' ? magicFrames[beat] : beat?.[0]);
-const imagePath = (name) => `art/${name}.webp`;
+const revisedPortraits = new Set(['chuckle', 'tease', 'agreement', 'quench', 'departure', 'glance']);
+const imagePath = (name) => `art/${name}.webp${revisedPortraits.has(name) ? '?v=faces-2' : ''}`;
 function prime(name) {
   const img = new Image();
   img.src = imagePath(name);
