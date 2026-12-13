@@ -50,6 +50,12 @@ const effects = (() => {
     stop();
     if (!name || reduced.matches) return;
     const aqua = [
+      'shield',
+      'searchglow',
+      'bangle',
+      'lightglass',
+      'floorlight',
+      'empty',
       'string',
       'pillar',
       'helix',
@@ -66,6 +72,12 @@ const effects = (() => {
       'lastdrop',
     ].includes(name);
     const sparks = [
+      'palms',
+      'boast',
+      'vortex',
+      'twirl',
+      'heat',
+      'smug',
       'grin',
       'amir',
       'snap',
@@ -281,5 +293,96 @@ const effects = (() => {
       }
     });
   }
-  return { scene, trail, burst, fusion };
+  function wave(map) {
+    stop();
+    const duration = 2.25 - map.speed * 0.53;
+    if (reduced.matches) return 930;
+    const size = Math.min(w, h);
+    // Wind flame tongues around the painted vortex, then follow the
+    // three escaping jets into the same places that Lisa can recover.
+    const seeds = Array.from({ length: 164 }, (_, i) => [i % 3, Math.random(), Math.random() - 0.5]);
+    animate(duration, (seconds) => {
+      const t = seconds / duration,
+        fade = Math.min(t * 6, 1, (1 - t) * 4);
+      c.globalCompositeOperation = 'lighter';
+      const [dx, dy] = map.wake[Math.min(31, Math.floor(t * 52))];
+      const cx = w * (0.43 + (dx - 180) / 1200),
+        cy = h * (0.26 + dy / 1200);
+      // Fine, tapered ribbons of light pick out the brushwork rather than covering it.
+      for (let i = 0; i < 12; i++) {
+        c.beginPath();
+        for (let j = 0; j <= 96; j++) {
+          const q = (j > 48 ? 96 - j : j) / 48,
+            angle = i * 2.39 + q * 1.72 - t * 5.7;
+          const width = (j > 48 ? -1 : 1) * (0.004 + 0.009 * (i % 3)) * sin(q * PI);
+          const radius = size * (0.11 + 0.4 * q + 0.037 * sin(i + t * 7 + q * 9) + width) * (0.6 + t);
+          c.lineTo(cx + cos(angle) * radius, cy + sin(angle) * radius * 0.86);
+        }
+        c.globalAlpha = fade * 0.5;
+        c.fillStyle = i % 3 ? '#eb5d08' : '#ffc95c';
+        c.fill();
+      }
+      for (const [i, s, d] of seeds) {
+        const age = t - s * 0.34,
+          [x, y] = map.marks[i];
+        if (age < 0) continue;
+        const vx = (x - 180) / 120 + d * 0.55,
+          vy = (y - 100) / 120 + s * 0.23;
+        streak(
+          cx + w * vx * age,
+          cy + h * vy * age,
+          -vx * size * 0.038,
+          -vy * size * 0.04,
+          1.3 + 2 * s,
+          '#ffb24c',
+          fade * (0.84 + 0.16 * sin(t * 24 + d * 23)),
+        );
+      }
+    });
+    return duration * 1000;
+  }
+  function remnants(map, { water, charge }) {
+    // The last shot remembers the marks without requiring a second puzzle.
+    stop();
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    // Project the same floor into the receding space between the benches.
+    const landscape = w > h && h <= 520;
+    const project = ([x, y]) => [
+      (landscape ? 0.26 : 0.5) * w + ((x - 180) / 360) * Math.min(w * 0.5, h * 0.31) * (0.64 + y / 280),
+      h * ((landscape ? 0.64 : 0.49) + (y / 230) * 0.16),
+    ];
+    const trace = (line, color) => {
+      c.beginPath();
+      for (const p of line) c.lineTo(...project(p));
+      c.strokeStyle = c.shadowColor = color;
+      c.shadowBlur = 9;
+      c.lineWidth = 1.5;
+      c.globalAlpha = 0.67;
+      c.stroke();
+    };
+    trace(water, '#74cbe8');
+    trace(map.wake, '#ffb45c');
+    for (const p of charge) {
+      const [x, y] = project(p);
+      streak(x - 4, y, 8, 0, 1.3, '#da9cff', 0.8);
+      streak(x, y - 4, 0, 8, 1.3, '#cf93ed', 0.78);
+    }
+    for (const mark of map.marks) {
+      const [x, y] = project(mark);
+      c.shadowColor = '#ff6a17';
+      for (let j = 0; j < 12; j++)
+        streak(
+          x + cos(j * 3.4) * j * 0.82,
+          y + sin(j * 3.4) * j * 0.32,
+          1,
+          -1.4 - (j % 3),
+          1.4,
+          '#ff9437',
+          0.67,
+        );
+    }
+    c.restore();
+  }
+  return { scene, trail, burst, fusion, wave, remnants };
 })();

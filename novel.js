@@ -5,6 +5,7 @@ const main = $('main'),
   start = $('#start');
 const key = 'noon:evening:3';
 const second = story.findIndex((beat) => beat[0] === 'adelina');
+const third = story.findIndex((beat) => beat[0] === 'palms');
 let page = 0,
   shotId = 0;
 try {
@@ -17,13 +18,18 @@ try {
       page = story.indexOf('weave');
   }
 } catch {}
-if (location.hash === '#chapter-2' && page < second) page = second;
+if (location.hash === '#chapter-2' && (page < second || page >= third)) page = second;
+if (location.hash === '#chapter-3' && page < third) page = third;
+if (page > story.indexOf('wave') && page <= story.indexOf('lens') && !traces.restore())
+  page = story.indexOf('wave');
 const magicFrames = {
   water: 'amina',
   weave: 'helix',
   return: 'core',
   pulse: 'together',
   density: 'coil',
+  wave: 'palms',
+  lens: 'searchglow',
 };
 const shot = (beat) => (typeof beat === 'string' ? magicFrames[beat] : beat?.[0]);
 const imagePath = (name) => `art/${name}.webp`;
@@ -59,7 +65,7 @@ function picture(name, close = false, instant = false) {
 function show(screen) {
   if (screen !== 'resonance') resonance.stop();
   if (screen !== 'cinema') $('#cinematic-cue').textContent = '';
-  for (const id of ['title', 'read', 'puzzle', 'ending', 'spell', 'resonance'])
+  for (const id of ['title', 'read', 'puzzle', 'ending', 'spell', 'resonance', 'traces'])
     $('#' + id).hidden = id !== screen;
   main.className = { title: 'cover', puzzle: 'magic', cinema: 'cinema' }[screen] || '';
   window.scrollTo(0, 0);
@@ -76,6 +82,11 @@ const chapters = [
   ['lastdrop', 'silence'],
   ['ember', 'duel'],
   ['folded', 'aftermath'],
+  ['palms', 'solo'],
+  ['descent', 'silence'],
+  ['threshold', 'prism'],
+  ['quench', 'quiet'],
+  ['empty', 'silence'],
 ].map(([frame, id]) => [story.findIndex((b) => shot(b) === frame), id]);
 function render() {
   const beat = story[page];
@@ -84,10 +95,10 @@ function render() {
     localStorage.setItem(key, beat === undefined ? '0' : String(page));
   } catch {}
   if (beat === undefined) {
-    picture('witnesses');
+    picture('empty');
     show('ending');
-    effects.scene('witnesses');
-    soundtrack.set('evening');
+    effects.scene('empty');
+    soundtrack.set('quiet');
     $('#restart').focus({ preventScroll: true });
     return;
   }
@@ -102,6 +113,12 @@ function render() {
     .find((s) => s !== name);
   if (upcoming) prime(upcoming);
   if (typeof beat === 'string') {
+    if (beat === 'wave' || beat === 'lens') {
+      show('traces');
+      effects.scene('');
+      traces.begin(beat);
+      return;
+    }
     if (beat === 'pulse' || beat === 'density') {
       show('resonance');
       effects.scene('');
@@ -120,13 +137,15 @@ function render() {
   }
   const [, who, line, cue] = beat;
   show('read');
-  effects.scene(name);
+  if (name === 'empty' && traces.restore())
+    effects.remnants(Embers.project(traces.restore()), traces.echoes());
+  else effects.scene(name);
   if (cue) soundtrack.hit(cue);
   const parts = line.split('\n');
   const action = parts.length === 2 ? parts[0] : '';
   $('#action').textContent = action;
   $('#who').textContent = action ? '' : who;
-  $('#who').className = 'small ' + ({ Амина: 'water', Аделина: 'visitor' }[who] || '');
+  $('#who').className = 'small ' + ({ Амина: 'water', Лиза: 'water', Аделина: 'visitor' }[who] || '');
   $('#line').textContent = parts.at(-1);
   read.classList.toggle('dense', line.length > 112);
   read.setAttribute('aria-label', (who && !action ? who + '. ' : '') + line + ' Далее');
@@ -134,14 +153,20 @@ function render() {
   if (!reduced.matches) $('#passage').animate([{ opacity: 0.18 }, { opacity: 1 }], { duration: 245 });
 }
 function cover() {
-  const chapterTwo = page >= second;
-  const art = chapterTwo ? 'together' : 'duet';
+  const chapterThree = page >= third,
+    chapterTwo = page >= second && !chapterThree;
+  const art = chapterThree ? 'threshold' : chapterTwo ? 'together' : 'duet';
   picture(art);
   show('title');
   effects.scene(art);
-  $('#chapter-name').textContent = chapterTwo ? 'Глава II · Совместимость' : 'Первый вечер';
-  $('#chapter-jump').textContent = chapterTwo ? 'С начала книги' : 'Глава II · Совместимость';
-  start.textContent = page && page !== second ? 'Продолжить' : 'Начать';
+  $('#chapter-name').textContent = chapterThree
+    ? 'Глава III · Следы'
+    : chapterTwo
+      ? 'Глава II · Совместимость'
+      : 'Первый вечер';
+  $('#chapter-jump').textContent = page >= second ? 'С начала книги' : 'II · Совместимость';
+  $('#last-jump').textContent = chapterThree ? 'II · Совместимость' : 'III · Следы';
+  start.textContent = page && page !== second && page !== third ? 'Продолжить' : 'Начать';
 }
 function practice(n) {
   show('puzzle');
@@ -154,8 +179,12 @@ $('#chapter-jump').onclick = () => {
   page = page >= second ? 0 : second;
   start.click();
 };
+$('#last-jump').onclick = () => {
+  page = page >= third ? second : third;
+  start.click();
+};
 start.onclick = () => {
-  if (location.hash === '#chapter-2')
+  if (['#chapter-2', '#chapter-3'].includes(location.hash))
     history.replaceState(null, '', location.pathname + location.search);
   soundtrack.unlock();
   render();

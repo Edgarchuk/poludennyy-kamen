@@ -14,6 +14,9 @@ const soundtrack = (() => {
     arrival: [0, 0, 0.19, 0.48, 0.04],
     listen: [0, 0, 0.09, 0.6, 0.1],
     harmony: [0, 0, 0.11, 0.6, 0.45],
+    solo: [0, 0, 0.12, 0, 0, 0.52],
+    prism: [0, 0, 0.17, 0, 0, 0, 0.46],
+    quiet: [0, 0, 0.24, 0, 0, 0, 0.24],
     question: [0, 0, 0.17, 0.42, 0.25],
   };
   let context,
@@ -62,7 +65,7 @@ const soundtrack = (() => {
     };
     return { gain: gain.gain, source };
   }
-  const tracks = ['saltimbocca', 'undercurrent', 'hearth', 'tide', 'arc'];
+  const tracks = ['saltimbocca', 'undercurrent', 'hearth', 'tide', 'arc', 'flare', 'prism'];
   function fade(id, i) {
     beds
       .get(id)
@@ -84,7 +87,7 @@ const soundtrack = (() => {
   // Decode before starting either part. Both loop against one audio clock,
   // even when one part has been faded out for a stretch of dialogue.
   async function duet() {
-    const pair = tracks.slice(3);
+    const pair = tracks.slice(3, 5);
     if (!beds.has('tide') && !settings[scene][3]) return;
     if (!beds.has('tide')) {
       const buffers = await Promise.all(pair.map(clip));
@@ -107,7 +110,10 @@ const soundtrack = (() => {
   function set(name) {
     scene = name;
     if (context && enabled) {
-      tracks.slice(0, 3).forEach(mix);
+      tracks.forEach((id, i) => {
+        if (i !== 3 && i !== 4) mix(id, i);
+      });
+      if (scene === 'solo') clip('whoosh');
       duet();
     }
   }
