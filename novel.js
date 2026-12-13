@@ -29,11 +29,28 @@ const magicFrames = {
   pulse: 'together',
   density: 'coil',
   wave: 'palms',
-  lens: 'searchglow',
+  lens: 'braceletbeam',
 };
 const shot = (beat) => (typeof beat === 'string' ? magicFrames[beat] : beat?.[0]);
-const revisedPortraits = new Set(['chuckle', 'tease', 'agreement', 'quench', 'departure', 'glance']);
-const imagePath = (name) => `art/${name}.webp${revisedPortraits.has(name) ? '?v=faces-2' : ''}`;
+const revisedPortraits = new Set([
+  'chuckle',
+  'tease',
+  'agreement',
+  'quench',
+  'departure',
+  'glance',
+  'searchglow',
+  'crouch',
+  'leaving',
+  'pinch',
+  'descent',
+  'heat',
+  'shield',
+  'scent',
+  'shrugging',
+  'whose',
+]);
+const imagePath = (name) => `art/${name}.webp${revisedPortraits.has(name) ? '?v=loupe-4' : ''}`;
 function prime(name) {
   const img = new Image();
   img.src = imagePath(name);

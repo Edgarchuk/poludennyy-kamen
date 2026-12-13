@@ -10,9 +10,12 @@ const traces = (() => {
   const { sin, cos, PI } = Math;
   const distance = ThreadPath.distance;
   const note = (text) => ($('#intent').textContent = text);
-  const label = ['Слева', 'Справа', 'Позади'];
-  const flame = 'Проведи между искрами под ладонями Амира. Чем резче взмах, тем шире разлетится огонь.';
-  const glass = 'Найди три ожога вне струи. Веди свет браслета и отпускай над каждым пятном.';
+  let lines, drag, prior, before, previousCursor;
+  floor.onload = () => {
+    if (stage === 'lens' && !section.hidden) paint();
+  };
+  const flame = 'Проведи между искрами. Направление и резкость взмаха зададут форму огненной волны.';
+  const glass = 'Тяни лупу за ручку. От развилки веди стекло по тонким золотым нитям до ожогов.';
   let record, map, stage, busy, cursor, active, points, first, started, hint, water, charge;
   function restore() {
     if (record) return record;
@@ -128,60 +131,122 @@ const traces = (() => {
       const p = [x + cos(a) * d, y + sin(a) * d * 0.68];
       stroke([p, [p[0] + sin(a) * 5, p[1] - 3 - (i % 4)]], lit ? '#ffbe40' : '#da754dba', (i % 3) + 0.7);
     }
-    if (lit) {
-      const angle = Math.atan2(y - map.origin[1], x - map.origin[0]);
-      const branch = Array.from({ length: 23 }, (_, j) => {
-        const [u, v] = ThreadPath.lerp(map.origin, [x, y], j / 22);
-        const twist = sin(j * 1.43 + index) * 4;
-        return [u + sin(angle) * twist, v + cos(angle) * twist];
-      });
-      stroke(branch, '#ff9b4a', 2, 9);
-      stroke(branch, '#fff7b2', 0.9);
-      glint([x, y], 8, '#fff9db');
-    }
+    if (lit) glint([x, y], 8, '#fff9db');
   }
   function residue(reveal) {
-    stroke(water, reveal ? '#86ecff' : '#8bd3f561', 2, 5);
-    charge.forEach((p, i) => glint(p, 3 + i, reveal ? '#f8cbff' : '#cf91fbad'));
-    ribbon(map.wake, 0.65);
+    stroke(water, reveal ? '#86ecff' : '#8bd3f56b', 2, 5);
+    charge.forEach((p, i) => glint(p, 4 + i, reveal ? '#f8cbff' : '#cf91fbad'));
+    ctx.save();
+    ctx.globalAlpha = reveal ? 0.46 : 0.58;
+    ribbon(map.wake, 0.51);
+    ctx.restore();
     ring(map.origin, 7, '#ffeba0', 1.6);
-    map.marks.forEach((p, i) => burn(p, i, reveal || record.found & (1 << i)));
+    lines.forEach((path, i) => {
+      const n = record.survey[i],
+        done = record.found & (1 << i);
+      const open = path.slice(0, n + 1);
+      if (reveal || hint === i) {
+        stroke(path, '#ff8526', 3, 6);
+        stroke(path, '#fff3a3', 1);
+      }
+      if (n) {
+        stroke(open, '#e77a26', 3, 6);
+        stroke(open, '#ffe699', 1.4);
+      }
+      if (!done) {
+        const tip = path[Math.max(n, 1)];
+        flare(tip, 13, '#ff803a');
+        glint(tip, 5, '#fff1ac');
+      }
+      burn(map.marks[i], i, done || reveal);
+    });
+  }
+  function boards() {
+    if (floor.naturalWidth) ctx.drawImage(floor, 0, 240, floor.naturalWidth, 560, 0, 0, 360, 230);
+    ctx.fillStyle = '#061122b8';
+    ctx.fillRect(0, 0, 360, 230);
   }
   function lens() {
     ctx.save();
+    ctx.translate(0, Loupe.inset);
+    ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, 360, 230);
+    if (ctx.roundRect) ctx.roundRect(0, 0, 360, 230, 16);
+    else ctx.rect(0, 0, 360, 230);
     ctx.clip();
-    if (floor.naturalWidth) ctx.drawImage(floor, 0, 240, floor.naturalWidth, 560, 0, 0, 360, 230);
-    ctx.fillStyle = '#061122b0';
-    ctx.fillRect(0, 0, 360, 230);
+    boards();
     residue(false);
-    if (record.found === 7) {
+    ctx.restore();
+    if (busy) {
       ctx.restore();
       return;
     }
-    ctx.save();
-    const [x, y] = cursor;
+    const [x, y] = cursor,
+      handle = Loupe.grip(cursor),
+      r = Loupe.radius;
+    const hot = lines.some((path, i) =>
+      path.some((p, j) => j > record.survey[i] && distance(p, cursor) < 31),
+    );
+    const color = hot ? '#ffdc89' : '#93faef';
+    // Grip lies below the optical axis, including at the rear edge of the floor.
+    const shaft = [[x, y + r - 2], handle];
+    stroke(shaft, '#100e19', 22, 10);
+    stroke(shaft, '#ac7849', 18);
+    stroke(shaft, '#16474c', 14);
+    stroke(
+      [
+        [x - 4, y + r + 3],
+        [x - 4, handle[1]],
+      ],
+      '#83e6d9',
+      2,
+    );
+    for (const dy of [47, 51, 71, 87])
+      stroke(
+        [
+          [x - 10, y + dy],
+          [x + 10, y + dy],
+        ],
+        '#ffc678',
+        3,
+      );
+    const base = ctx.createRadialGradient(x - 4, handle[1] - 6, 0, x, handle[1], 17);
+    base.addColorStop(0, '#bcfff7');
+    base.addColorStop(0.45, '#358b91');
+    base.addColorStop(1, '#081729');
+    ctx.fillStyle = base;
     ctx.beginPath();
-    ctx.arc(x, y, 42, 0, 2 * PI);
+    ctx.arc(...handle, 16, 0, 2 * PI);
+    ctx.fill();
+    ring(handle, 16, '#f5bd79', 2);
+    glint(handle, 6, '#fff9d2');
+    if (active === null) ring(handle, 21, '#9ce6da9f');
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * PI);
     ctx.clip();
-    ctx.fillStyle = '#0a3446ea';
-    ctx.fillRect(0, 0, 360, 230);
-    flare(cursor, 48, '#45e9c059');
+    ctx.fillStyle = '#153541';
+    ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
     ctx.translate(x, y);
-    ctx.scale(1.22, 1.22);
+    ctx.scale(1.48, 1.48);
     ctx.translate(-x, -y);
+    boards();
+    flare(cursor, 36, '#289586b3');
     residue(true);
     ctx.restore();
-    const hot = Embers.locate(map, cursor) >= 0;
-    ring(cursor, 42, hot ? '#ffdb93' : '#9bfff2', 2);
-    ring(cursor, 38, '#f8f6dd94');
-    glint([x - 27, y - 32], 6, '#ffffff');
-    if (hint !== null) ring(map.marks[hint], 23, '#fff2a5', 2);
+    ring(cursor, r + 2, '#21131a', 6);
+    ring(cursor, r + 2, '#efbf76', 3);
+    ring(cursor, r - 2, color, 2);
+    ctx.beginPath();
+    ctx.arc(x, y, 35, PI * 1.13, PI * 1.54);
+    ctx.strokeStyle = '#f5fffdac';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    glint([x - 27, y - 33], 6, '#fff6cc');
     ctx.restore();
   }
   function paint() {
-    ctx.clearRect(0, 0, 360, 230);
+    ctx.clearRect(0, 0, 360, Loupe.height);
     if (stage === 'wave') fire();
     else lens();
   }
@@ -197,55 +262,72 @@ const traces = (() => {
     show('cinema');
     picture('vortex', false, true);
     soundtrack.hit('whoosh', 0.62, 0.9 + map.speed * 0.23);
-    $('#cinematic-cue').textContent =
-      'Пламя скручивается в спираль. Искры летят в стороны и даже назад.';
+    $('#cinematic-cue').textContent = 'Огненная волна скручивается в спираль.';
     setTimeout(next, effects.wave(map));
   }
   function resolved() {
     busy = true;
     help.style.visibility = 'hidden';
-    note('Все три следа ведут к Амиру.');
+    note('Свет браслета проявил весь след.');
     if (!reduced.matches)
       field.animate([{ opacity: 1, offset: 0.54 }, { opacity: 0 }], { duration: 1060, fill: 'none' });
     setTimeout(next, 1060);
   }
-  function inspect() {
-    const i = Embers.locate(map, cursor);
-    if (i === -1) {
-      if (map.wake.some((p) => distance(p, cursor) < 20))
-        note('Это основной удар. Посмотри, куда ещё разлетелись искры.');
-      else if (water.some((p) => distance(p, cursor) < 18))
-        note('Здесь вода Амины. Ищи рваные рыжие пятна.');
-      else note('Холодно. Ищи рыжие искры по бокам и позади струи.');
-    } else if (record.found & (1 << i)) note('Этот ожог уже виден. Ищи пятно без золотой нити.');
-    else {
-      record.found |= 1 << i;
+  function scan(p) {
+    const steps = Loupe.scan(lines, record.survey, p);
+    if (steps.every((n, i) => n === record.survey[i])) return;
+    const prev = record.found;
+    record.survey = steps;
+    record.found = Loupe.found(lines, steps);
+    if (prev !== record.found) {
       hint = null;
       save();
-      soundtrack.hit('glass', 0.49, 0.84 + i * 0.23);
-      if (record.found === 7) resolved();
-      else {
-        const remaining = map.marks.filter((_, k) => !(record.found & (1 << k))).length;
-        const clue =
-          map.scatter > 0.67
-            ? 'На изгибе огонь разлетелся веером.'
-            : map.speed > 0.72
-              ? 'Резкий взмах разбросал искры далеко.'
-              : 'Плавный взмах. Искры остались ближе к Амиру.';
-        note(
-          (remaining === 2
-            ? clue
-            : ['Слева — след огня.', 'Справа тоже обуглено.', 'Огонь задел пол за спиной Амира.'][i]) +
-            ' Ещё ' +
-            (remaining === 2 ? 'два ожога.' : 'один ожог.'),
-        );
-      }
+      soundtrack.hit(
+        'glass',
+        0.47,
+        0.82 + 0.19 * steps.filter((n, i) => n === lines[i].length - 1).length,
+      );
     }
+  }
+  function inspect() {
+    scan(cursor);
+    save();
+    const missing = lines.filter((_, i) => !(record.found & (1 << i))).length;
+    if (!missing) {
+      resolved();
+      paint();
+      return;
+    }
+    if (record.found !== before) {
+      const clue =
+        map.scatter > 0.67
+          ? 'Огонь Амира разошёлся веером.'
+          : map.speed > 0.72
+            ? 'Искры от взмаха Амира улетели далеко.'
+            : 'Искры остались рядом с Амиром.';
+      note(
+        missing === 2
+          ? 'Есть след! ' + clue + ' Вернись к развилке.'
+          : 'Ещё один след! От развилки осталась одна ветвь.',
+      );
+    } else if (record.survey.some((n, i) => n > prior[i]))
+      note('След проявился. Продолжай от золотой искры до конца ветви.');
+    else if (Embers.locate(map, cursor) !== -1)
+      note('Откуда взялся этот ожог? Веди лупу от золотой искры к пятну.');
+    else if (charge.some((p) => distance(p, cursor) < 17))
+      note('Фиолетовые звёздочки — разряды Аделины. Ищи золотую нить.');
+    else if (water.some((p) => distance(p, cursor) < 17))
+      note('Голубая нить — вода Амины. Вернись к золотой искре.');
+    else note('Начни у золотой искры. Можно касаться досок по точкам вдоль следа.');
     paint();
+  }
+  function checkpoint() {
+    before = record.found;
+    prior = record.survey.slice();
   }
   function tap(p) {
     if (stage === 'lens') {
-      cursor = p;
+      cursor = Loupe.clamp(p);
       inspect();
       return;
     }
@@ -264,6 +346,11 @@ const traces = (() => {
   }
   function position(e) {
     const r = field.getBoundingClientRect();
+    if (stage === 'lens')
+      return [
+        ((e.clientX - r.left) * 360) / r.width,
+        ((e.clientY - r.top) * Loupe.height) / r.height - Loupe.inset,
+      ];
     return [
       Math.max(0, Math.min(360, ((e.clientX - r.left) * 360) / r.width)),
       Math.max(0, Math.min(230, ((e.clientY - r.top) * 230) / r.height)),
@@ -274,11 +361,29 @@ const traces = (() => {
     field.setPointerCapture(e.pointerId);
     active = e.pointerId;
     started = e.timeStamp;
+    if (stage === 'lens') {
+      checkpoint();
+      previousCursor = cursor;
+      drag = Loupe.grab(position(e), cursor);
+      return;
+    }
     cursor = position(e);
     points = [cursor];
     paint();
   };
   function move(e) {
+    if (stage === 'lens') {
+      const p = position(e);
+      if (!drag.moved && distance(drag.point, p) < 5) return;
+      const target = Loupe.move(drag, p);
+      // Only bridge samples from one continuous drag, never between taps.
+      const from = drag.moved ? cursor : Loupe.move(drag, drag.point);
+      const count = Math.max(1, Math.ceil(distance(from, target) / 5));
+      for (let j = 0; j <= count; j++) scan(ThreadPath.lerp(from, target, j / count));
+      drag.moved = true;
+      cursor = target;
+      return;
+    }
     cursor = position(e);
     if (stage === 'wave' && distance(points.at(-1), cursor) > 1) {
       if (points.length >= 512) points = ThreadPath.sample(points, 128);
@@ -295,12 +400,23 @@ const traces = (() => {
     if (active !== e.pointerId) return;
     active = null;
     points = [];
+    if (stage === 'lens') {
+      cursor = previousCursor;
+      record.survey = prior;
+      record.found = before;
+      save();
+    }
     paint();
   };
   field.onpointerup = (e) => {
     if (active !== e.pointerId) return;
     active = null;
     move(e);
+    if (stage === 'lens') {
+      if (!drag.moved && !drag.held) cursor = Loupe.clamp(position(e));
+      inspect();
+      return;
+    }
     if (stage === 'wave' && points.length > 1 && ThreadPath.length(points) > 20) {
       const spell = Embers.cast(points, e.timeStamp - started);
       if (spell) release(spell);
@@ -321,19 +437,26 @@ const traces = (() => {
     if (stage === 'wave')
       note(first ? 'Enter — выпустить огонь.' : 'Стрелки — прицел. Enter — начало и конец взмаха.');
     else {
-      const i = Embers.locate(map, cursor);
-      note(
-        i < 0
-          ? 'Стрелки — вести свет. Enter — проверить след.'
-          : record.found & (1 << i)
-            ? 'Уже найдено.'
-            : 'Жар! Нажми Enter, чтобы проявить ожог.',
-      );
+      cursor = Loupe.clamp(cursor);
+      checkpoint();
+      scan(cursor);
+      save();
+      if (record.found === 7) resolved();
+      else if (before !== record.found) note('Ветвь проявилась. Вернись к развилке.');
+      else
+        note(
+          record.survey.some((n, i) => n > prior[i])
+            ? 'Золотой след. Продолжай.'
+            : 'Веди лупу стрелками. Подсказка покажет путь.',
+        );
     }
     paint();
   };
   field.onclick = (e) => {
-    if (!busy && !e.detail && active === null) tap(cursor ?? [72, 147]);
+    if (!busy && !e.detail && active === null) {
+      if (stage === 'lens') checkpoint();
+      tap(cursor ?? [72, 147]);
+    }
   };
   help.onclick = () => {
     if (busy || active !== null) return;
@@ -343,9 +466,13 @@ const traces = (() => {
       points = [];
       note('Выбери две точки: откуда и куда махнуть. Можно стрелками и Enter.');
     } else {
-      hint = map.marks.findIndex((_, i) => !(record.found & (1 << i)));
-      cursor = map.marks[hint];
-      note(label[hint] + ' от Амира виден ожог. Нажми на кольцо или Enter.');
+      hint = lines.findIndex((_, i) => !(record.found & (1 << i)));
+      const n = record.survey[hint];
+      cursor = lines[hint][n + 1];
+      const [dx, dy] = lines[hint].at(-1).map((v, i) => v - cursor[i]);
+      const direction =
+        Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'вправо' : 'влево') : dy > 0 ? 'вниз' : 'вверх';
+      note('Подсветила ветвь. Веди ручку ' + direction + ' по изгибу или нажми Enter для шага.');
     }
     field.focus({ preventScroll: true });
     paint();
@@ -375,6 +502,8 @@ const traces = (() => {
     active = first = hint = null;
     points = [];
     const wave = stage === 'wave';
+    ctx.canvas.height = 2 * (wave ? 230 : Loupe.height);
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
     cursor = wave ? null : [180, 141];
     if (!wave) {
       const saved = restore();
@@ -384,6 +513,8 @@ const traces = (() => {
         return;
       }
       map = Embers.project(saved);
+      lines = Loupe.paths(map);
+      record.survey = Loupe.progress(record, lines);
       ({ water, charge } = echoes());
     }
     $('#caster').textContent = wave ? 'Амир · Огонь' : 'Лиза · Свет и стекло';
@@ -393,7 +524,7 @@ const traces = (() => {
       'aria-label',
       wave
         ? 'Взмах огня. Стрелки и Enter для выбора двух точек.'
-        : 'Свет браслета. Стрелки и Enter для поиска ожогов.',
+        : 'Лупа Лизы. Двигай стрелками от развилки по золотым нитям. Подсказка и Enter для движения по шагам.',
     );
     note(wave ? flame : glass);
     field.focus({ preventScroll: true });

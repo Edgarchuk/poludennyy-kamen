@@ -60,9 +60,24 @@
   font-size: 0.94rem;
   padding: 0 14px;
 }
-#traces[data-stage='lens'] canvas {
-  border-radius: 6% / 10%;
-  box-shadow: 0 0 34px #060e18;
+#traces[data-stage='lens'] #field {
+  width: min(100%, 438px, 52dvh);
+  cursor: grab;
+}
+#traces[data-stage='lens'] #field:active {
+  cursor: grabbing;
+}
+#traces[data-stage='lens'] #caster {
+  margin: 0 auto 6px;
+}
+#traces[data-stage='lens'] #intent {
+  font-size: clamp(1rem, 4.7cqi, 1.22rem);
+  min-height: 4.15em;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #traces[data-stage='lens'] #field {
+    width: min(100%, 77dvh);
+  }
 }
 @media (max-height: 660px) {
   #traces {

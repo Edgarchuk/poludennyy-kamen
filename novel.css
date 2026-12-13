@@ -270,6 +270,14 @@ main.cinema #scene img {
   -webkit-mask-image: none;
   object-position: center;
 }
+/* Keep the two profiles in view on tall phones during the steam cut. */
+@media (max-aspect-ratio: 3/4) {
+  main.cinema #scene img[src*='/burst.webp'] {
+    object-fit: contain;
+    object-position: center 38%;
+    mask-image: linear-gradient(transparent, black 28% 68%, transparent);
+  }
+}
 main.cinema #scene:after {
   background: none;
 }
