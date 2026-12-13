@@ -198,7 +198,10 @@ h1 i {
   display: flex;
   align-items: flex-end;
   text-align: left;
-  padding: 44dvh 7% var(--pad);
+  padding: 34dvh 7% var(--pad);
+  background: linear-gradient(transparent 45%, #090f18c7 73%);
+  user-select: none;
+  -webkit-user-select: none;
   box-sizing: border-box;
 }
 #read:focus-visible {
@@ -212,6 +215,24 @@ h1 i {
 #who {
   margin: 0 0 12px;
 }
+#action:not(:empty) {
+  display: block;
+  font:
+    italic clamp(1.05rem, 4.6cqi, 1.35rem) / 1.32 Georgia,
+    serif;
+  color: #efd9b7;
+  margin-bottom: 10px;
+}
+#who:empty {
+  display: none;
+}
+.audible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 #who.water {
   color: var(--mint);
 }
@@ -223,7 +244,105 @@ h1 i {
   text-wrap: pretty;
   min-height: 4.2em;
 }
-#arrow {
+#read.dense #line {
+  font-size: clamp(1.13rem, 5cqi, 1.49rem);
+  line-height: 1.32;
+}
+#read.dense {
+  background: linear-gradient(transparent 31%, #090f18d9 59%);
+}
+#training {
+  display: block;
+  color: var(--gold);
+  margin: 14px auto 0;
+}
+#effects {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+main.cinema #scene img {
+  height: 100%;
+  mask-image: none;
+  -webkit-mask-image: none;
+  object-position: center;
+}
+main.cinema #scene:after {
+  background: none;
+}
+#guide {
+  stroke: #91eafd;
+  stroke-width: 24;
+  opacity: 0.11;
+}
+#weave[data-stage='water'] #guide {
+  stroke-width: 2;
+  stroke-dasharray: 4 9;
+  opacity: 0.55;
+}
+#weave[data-stage='water'] #guide:has(+ #thread[d]) {
+  opacity: 0;
+}
+#ends {
+  fill: #0c202a;
+  stroke: #a4fff8;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 4px #5effef);
+}
+#cursor {
+  stroke: white;
+  stroke-dasharray: 2 3;
+  stroke-width: 2;
+}
+#tip {
+  fill: #fff3b1;
+  stroke: none;
+}
+#miss {
+  stroke: #ff9783;
+  stroke-width: 4;
+  filter: drop-shadow(0 0 4px #310202);
+}
+#weave[data-failed='true'] #trace {
+  stroke: #ff806d;
+  opacity: 0.72;
+}
+#weave[data-failed='true'] + #gesture {
+  color: #ffd2c9;
+}
+#finish-thread {
+  color: var(--gold);
+  padding-inline: 1.4rem;
+}
+#thread,
+#trace {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#who.visitor {
+  color: #e0bbff;
+}
+@media (max-height: 660px) {
+  #read.dense {
+    padding-top: 27dvh;
+  }
+  #read.dense #line {
+    font-size: 1.07rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #read.dense,
+  #read {
+    background: transparent;
+  }
+  #spell {
+    margin-left: 48%;
+  }
+}
+#next-arrow {
   display: block;
   color: var(--gold);
   text-align: right;
@@ -408,6 +527,18 @@ h1 i {
   padding: 0 18px var(--pad);
   text-align: center;
   background: linear-gradient(transparent, #0a1423cc 30%, var(--night));
+  position: relative;
+}
+#finish-thread {
+  position: absolute;
+  bottom: env(safe-area-inset-bottom, 0px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+#spell:has(#finish-thread:not([hidden])) #gesture {
+  font-size: 1rem;
+  padding-bottom: 20px;
+  margin-bottom: 0;
 }
 #weave {
   display: block;
@@ -432,6 +563,12 @@ h1 i {
   filter: drop-shadow(0 0 5px #ff6f16);
   stroke-width: 4;
 }
+#weave[data-stage='return'] #thread {
+  stroke-width: 10;
+}
+#weave[data-stage='return'] #guide {
+  opacity: 0;
+}
 #gesture {
   min-height: 3em;
   margin: 12px 0;
@@ -454,7 +591,27 @@ nav {
 }
 @media (prefers-reduced-motion: no-preference) {
   #scene img.enter {
-    animation: appear 0.45s ease-out;
+    animation:
+      appear 0.38s ease-out,
+      camera 4.7s ease-out both;
+  }
+  @keyframes camera {
+    from {
+      scale: 1.07;
+      translate: 0 1.3%;
+    }
+    to {
+      scale: 1;
+      translate: 0;
+    }
+  }
+  #ends {
+    animation: rings 1.2s ease-in-out 4;
+  }
+  @keyframes rings {
+    50% {
+      stroke-width: 4;
+    }
   }
   #scene img,
   #scene:after {
@@ -469,16 +626,6 @@ nav {
   #puzzle {
     animation: appear 0.3s ease-out;
   }
-  #scene.steam:before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    background: radial-gradient(ellipse, #fff9e7, transparent 70%);
-    opacity: 0;
-    animation: mist 1.35s ease-out;
-  }
   .ready .plate {
     animation: glow 1.3s ease-in-out 3;
   }
@@ -491,19 +638,6 @@ nav {
   @keyframes appear {
     from {
       opacity: 0;
-    }
-  }
-  @keyframes mist {
-    0% {
-      opacity: 0.85;
-      transform: scale(0.3);
-    }
-    45% {
-      opacity: 0.7;
-    }
-    100% {
-      opacity: 0;
-      transform: scale(2);
     }
   }
 }
@@ -530,7 +664,7 @@ nav {
     margin-bottom: 8px;
   }
   #line {
-    font-size: 1.23rem;
+    font-size: 1.18rem;
   }
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -552,8 +686,15 @@ nav {
   #read {
     padding: 60px 4% 18px 52%;
   }
-  #title h1 {
+  #title h1,
+  #ending h2 {
     font-size: 2.3rem;
+  }
+  #ending h2 {
+    margin-bottom: 12px;
+  }
+  main.cinema #scene img {
+    width: 100%;
   }
   #puzzle {
     display: grid;

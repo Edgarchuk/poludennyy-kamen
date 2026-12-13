@@ -1,0 +1,285 @@
+'use strict';
+const effects = (() => {
+  const canvas = $('#effects'),
+    c = canvas.getContext('2d');
+  const fog = new Image();
+  fog.src = 'art/vapor.webp';
+  const { sin, cos, PI } = Math;
+  let frame, w, h;
+  function fit() {
+    const r = canvas.getBoundingClientRect(),
+      scale = Math.min(devicePixelRatio, 2);
+    w = r.width;
+    h = r.height;
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    c.setTransform(scale, 0, 0, scale, 0, 0);
+    c.lineCap = 'round';
+  }
+  function stop() {
+    cancelAnimationFrame(frame);
+    fit();
+  }
+  function streak(x, y, u, v, size, color, alpha) {
+    c.globalAlpha = Math.max(0, Math.min(1, alpha));
+    c.strokeStyle = color;
+    c.lineWidth = size;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + u, y + v);
+    c.stroke();
+  }
+  function animate(duration, paint, done) {
+    const start = performance.now();
+    function tick(now) {
+      const time = (now - start) / 1000;
+      c.clearRect(0, 0, w, h);
+      if (time >= duration || reduced.matches) {
+        done?.();
+        return;
+      }
+      c.save();
+      paint(time);
+      c.restore();
+      frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  // Short, shot-specific overlays. Nothing loops while the reader is idle.
+  function scene(name) {
+    stop();
+    if (!name || reduced.matches) return;
+    const aqua = [
+      'string',
+      'pillar',
+      'helix',
+      'gather',
+      'amina',
+      'steam',
+      'floor',
+      'unease',
+      'together',
+      'coil',
+      'charge',
+      'steady',
+      'reply',
+      'lastdrop',
+    ].includes(name);
+    const sparks = [
+      'grin',
+      'amir',
+      'snap',
+      'helix',
+      'duet',
+      'core',
+      'base',
+      'ember',
+      'defence',
+    ].includes(name);
+    const count = sparks ? 44 : aqua ? 33 : 15;
+    const motes = Array.from({ length: count }, () => [Math.random(), Math.random(), Math.random()]);
+    animate(4.5, (t) => {
+      c.globalCompositeOperation = 'lighter';
+      for (const [x, y, z] of motes) {
+        const brightness = Math.min(1, t * 3, 4.5 - t) * (0.46 + 0.32 * sin(t * 4 + 33 * z));
+        const drift = x * w + sin(t * 2 + y * 12) * (4 + z * 13);
+        if (aqua && (!sparks || x < 0.5)) {
+          const fall = (y * 0.6 + t * (0.1 + 0.14 * z)) % 0.62;
+          streak(drift, fall * h, 1, 1 + z * 4, 1.3 + z, '#79daff', brightness * 0.72);
+        } else {
+          const up = y * 0.67 - t * (sparks ? 0.07 : 0.018) * (1 + z);
+          streak(
+            drift,
+            up * h,
+            1,
+            sparks ? -z * 4 : 0,
+            1.3 + z,
+            '#ffb057',
+            brightness * (sparks ? 0.87 : 0.42),
+          );
+        }
+      }
+    });
+  }
+  function trail(x, y, water) {
+    if (reduced.matches) return;
+    stop();
+    const sparks = Array.from({ length: 22 }, () => [Math.random() * PI * 2, 10 + Math.random() * 55]);
+    animate(0.52, (t) => {
+      c.globalCompositeOperation = 'lighter';
+      for (const [a, d] of sparks) {
+        streak(
+          x + cos(a) * d * t * 2,
+          y + sin(a) * d * t * 2 + t * t * 90,
+          cos(a) * 3,
+          sin(a) * 3,
+          1.8,
+          water ? '#78f2ff' : '#ffb847',
+          1 - t * 2,
+        );
+      }
+    });
+  }
+  async function burst({ power, drift }) {
+    stop();
+    show('cinema');
+    if (reduced.matches) {
+      picture('burst', false, true);
+      soundtrack.hit('steam', 0.74);
+      await new Promise((r) => setTimeout(r, 850));
+      return;
+    }
+    picture('core', false, true);
+    soundtrack.hit('tug', 0.68, 0.78);
+    const drops = Array.from({ length: Math.round(160 * power) }, () => [
+      Math.random() * 2 * PI,
+      0.2 + Math.random() * 0.95,
+      Math.random() * 2.2 + 0.65,
+    ]);
+    const clouds = Array.from({ length: Math.round(27 * power) }, (_, i) => [
+      i * 2.4,
+      0.15 + Math.random() * 0.55,
+      Math.random() * 1.7,
+      Math.random() * 0.38,
+    ]);
+    const x = w * 0.5,
+      y = h * 0.44,
+      size = Math.min(w, h * 0.85);
+    let hit = false;
+    $('#scene').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.34)' }], {
+      duration: 480,
+      easing: 'ease-in',
+    });
+    await new Promise((resolve) =>
+      animate(
+        2.62,
+        (time) => {
+          const t = time - 0.48;
+          if (t < 0) {
+            c.globalCompositeOperation = 'lighter';
+            for (const [a, d, s] of drops) {
+              const angle = a + time * 5,
+                dist = size * d * -t;
+              streak(
+                x + cos(angle) * dist,
+                y + sin(angle) * dist,
+                -sin(angle) * 16,
+                cos(angle) * 16,
+                s,
+                a < PI ? '#5fedff' : '#ff9b20',
+                time * 2,
+              );
+            }
+            return;
+          }
+          if (!hit) {
+            hit = true;
+            picture('burst', false, true);
+            soundtrack.hit('steam', 0.74 * power, 1.14 - 0.14 * power);
+            main
+              .querySelector('#scene')
+              .animate(
+                [
+                  { transform: 'scale(1.32)' },
+                  { transform: 'scale(1.09) translate(2%, -2%)', offset: 0.11 },
+                  { transform: 'scale(1.11) translate(-2%,1%)', offset: 0.18 },
+                  { transform: 'scale(1.06) translate(.7%,.5%)', offset: 0.29 },
+                  { transform: 'scale(1)' },
+                  { transform: 'scale(1.055)' },
+                ],
+                { duration: 1480, easing: 'ease-out' },
+              );
+          }
+          if (fog.naturalWidth) {
+            for (const [a, d, s, delay] of clouds) {
+              const u = t - delay;
+              if (u < 0) continue;
+              const expansion = 1 - Math.exp(-u * 3.1),
+                radius = size * (0.1 + expansion * (0.4 + s * 0.24));
+              c.save();
+              c.translate(
+                x + (cos(a) * d + drift * 0.26) * size * expansion,
+                y + sin(a) * size * d * expansion - size * u * 0.21,
+              );
+              c.rotate(a + 0.47 * u);
+              c.globalAlpha = Math.min(0.59, u * 3, Math.max(0, (2.14 - t) * 0.63));
+              c.drawImage(fog, -radius / 2, -radius / 2, radius, radius);
+              c.restore();
+            }
+          }
+          c.globalCompositeOperation = 'lighter';
+          for (const [a, d, s] of drops) {
+            const dist = size * d * (1 - Math.exp(-3.2 * power * t)),
+              fall = size * (0.55 * t * t - 0.2 * t);
+            const dx = cos(a),
+              dy = sin(a),
+              tail = 32 * Math.exp(-t * 6);
+            const alpha = 1 - t / (0.64 + s * 0.34);
+            if (alpha > 0)
+              streak(
+                x + dist * (dx + drift * 0.4),
+                y + dist * dy + fall,
+                dx * tail,
+                dy * tail + t * 7,
+                s,
+                s < 1.6 ? '#ff8b21' : '#91eaff',
+                alpha,
+              );
+          }
+        },
+        resolve,
+      ),
+    );
+  }
+  function fusion() {
+    stop();
+    soundtrack.hit('spark', 0.38, 0.79);
+    soundtrack.hit('glass', 0.48, 0.85);
+    if (reduced.matches) return;
+    const scale = Math.min(w, h * 0.8);
+    const seeds = Array.from({ length: 86 }, () => [Math.random(), Math.random() - 0.5, Math.random()]);
+    animate(2.5, (t) => {
+      c.globalCompositeOperation = 'lighter';
+      const glow = Math.min(1, t * 3, (2.5 - t) * 1.3);
+      // Two intertwined streams narrow to a filament along the painted column.
+      for (const side of [-1, 1]) {
+        let last;
+        for (let i = 0; i < 150; i++) {
+          const u = i / 150,
+            phase = 18 * u - 5 * t;
+          const amplitude = scale * 0.116 * Math.pow(Math.max(0, 1 - t * 0.58), 2);
+          const x =
+            w * 0.5 +
+            side * (amplitude * sin(phase) + sin(i * 4 + Math.floor(t * 12)) * amplitude * 0.055);
+          const y = h * u;
+          if (last)
+            streak(
+              x,
+              y,
+              last - x,
+              -h / 150,
+              1.8 + side * cos(phase),
+              side < 0 ? '#84ecff' : '#cfa2ff',
+              glow * 0.84,
+            );
+          last = x;
+        }
+      }
+      for (const [a, d, s] of seeds) {
+        const age = Math.max(0, t - 0.65 * a);
+        const x = w * 0.5 + scale * d * (1 - Math.exp(-age * 1.6));
+        const y = h * (0.84 * a + 0.18 - 0.19 * age * s);
+        streak(
+          x,
+          y,
+          -d * 5,
+          1.3 + s * 3,
+          1 + s * 1.4,
+          d < 0 ? '#cfaaff' : '#97faff',
+          glow * (0.36 + 0.32 * sin(4 * t + 12 * a)),
+        );
+      }
+    });
+  }
+  return { scene, trail, burst, fusion };
+})();

@@ -5,13 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b121b" />
     <title>Полуденный камень • Первый вечер</title>
-    <link rel="stylesheet" href="novel.css" />
+    <link rel="stylesheet" href="novel.css?v=duet-2" />
+    <link rel="stylesheet" href="resonance.css?v=duet-2" />
     <link rel="preload" as="image" href="art/duet.webp" />
   </head>
   <body>
     <main>
       <div id="scene" aria-hidden="true"><img src="art/duet.webp" alt="" /></div>
-      <button id="sound" aria-label="Включить звук" aria-pressed="false">
+      <canvas id="effects" aria-hidden="true"></canvas>
+      <span class="audible" role="status" id="cinematic-cue"></span>
+      <button id="sound" aria-label="Выключить звук" aria-pressed="true">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 9H7L12 5V19L7 15H3Z" />
           <path class="off" d="M16 10L21 15M21 10L16 15" />
@@ -32,24 +35,50 @@
           <br />
           <i>камень</i>
         </h1>
-        <p class="small">Первый вечер</p>
+        <p class="small" id="chapter-name">Первый вечер</p>
         <button id="start" class="primary">Начать</button>
+        <button id="chapter-jump">Глава II · Совместимость</button>
       </section>
       <button id="read" hidden>
         <span id="passage" aria-live="polite" aria-atomic="true">
           <span id="who" class="small"></span>
+          <span id="action"></span>
           <span id="line"></span>
-          <span id="arrow" aria-hidden="true">⌄</span>
+          <span id="next-arrow" aria-hidden="true">⌄</span>
         </span>
       </button>
       <section id="spell" hidden>
         <button id="weave" aria-label="Нарисовать поток огня">
           <svg viewBox="0 0 360 230" aria-hidden="true">
-            <path id="thread" d="M10 115 Q80 15 180 115 T350 115" />
+            <path id="guide" />
+            <path id="thread" />
             <path id="trace" />
+            <g id="ends">
+              <circle r="10" />
+              <circle r="10" />
+            </g>
+            <circle id="tip" r="5" />
+            <path id="miss" d="M-6 -6 L6 6 M6 -6 L-6 6" />
+            <circle id="cursor" r="9" />
           </svg>
         </button>
-        <p id="gesture" aria-live="polite"></p>
+        <p id="gesture" role="status" aria-atomic="true"></p>
+        <button id="finish-thread" hidden>Готово</button>
+      </section>
+      <section id="resonance" hidden>
+        <button id="pulse" aria-describedby="direction">
+          <canvas width="720" height="380" aria-hidden="true"></canvas>
+        </button>
+        <div id="density" role="group" aria-label="Плотность воды" aria-describedby="direction" hidden>
+          <button aria-label="Левый виток"></button>
+          <button aria-label="Средний виток"></button>
+          <button aria-label="Правый виток"></button>
+        </div>
+        <div id="instruction">
+          <p id="sorcerer" class="small"></p>
+          <p id="direction" role="status" aria-atomic="true"></p>
+          <button id="assist"></button>
+        </div>
       </section>
       <section id="puzzle" hidden>
         <h2 id="task" tabindex="-1"></h2>
@@ -111,18 +140,20 @@
         </nav>
       </section>
       <section id="ending" hidden>
-        <p class="small">Конец первой сцены</p>
-        <h2>
-          Пока ещё цела
-          <br />
-          таверна.
-        </h2>
+        <p class="small">Конец второй главы</p>
+        <h2>Совместимость</h2>
         <button id="restart" class="primary">Сыграть заново</button>
+        <button id="training">Практикум рун</button>
       </section>
       <noscript>Для чтения включи JavaScript.</noscript>
     </main>
-    <script src="runes.js"></script>
-    <script src="novel.js"></script>
-    <script src="spell.js"></script>
+    <script src="runes.js?v=duet-2"></script>
+    <script src="sound.js?v=duet-2"></script>
+    <script src="story.js?v=duet-2"></script>
+    <script src="effects.js?v=duet-2"></script>
+    <script src="thread-path.js?v=duet-2"></script>
+    <script src="spell.js?v=duet-2"></script>
+    <script src="resonance.js?v=duet-2"></script>
+    <script src="novel.js?v=duet-2"></script>
   </body>
 </html>
