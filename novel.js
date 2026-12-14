@@ -1,4 +1,10 @@
 'use strict';
+// Add the icon before load without putting a resource-bearing tag in the packable shell.
+const favicon = document.createElement('link');
+const seal = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b121b"/><path d="M16 4l4 8 8 4-8 4-4 8-4-8-8-4 8-4Z" fill="none" stroke="#ffda99" stroke-width="1.7"/><circle cx="16" cy="16" r="3" fill="#ffda99"/></svg>';
+favicon.rel = 'icon';
+favicon.href = `data:image/svg+xml,${encodeURIComponent(seal)}`;
+document.head.append(favicon);
 const main = $('main'),
   scene = $('#scene'),
   read = $('#read'),
@@ -22,11 +28,12 @@ const storage = {
 const storyLoom = StoryLoom.restore(storage, key, story);
 let page = storyLoom.page,
   shotId = 0;
+let opticalShot = null;
 const jump = contents.findIndex((_, i) => location.hash === '#chapter-' + (i + 1));
-if (jump >= 0 && (page < contents[jump][0] || page >= (contents[jump + 1]?.[0] ?? story.length)))
+if (jump >= 0 && (page < contents[jump][0] || page >= (contents[jump + 1]?.[0] ?? story.length))) {
+  storyLoom.startChapter(jump);
   page = contents[jump][0];
-if (page > story.indexOf('wave') && page <= story.indexOf('lens') && !traces.restore())
-  page = story.indexOf('wave');
+}
 const magicFrames = {
   water: 'amina',
   'pillar-loom': 'amina',
@@ -63,6 +70,7 @@ const revisedPortraits = new Set([
 ]);
 const newArt = new Set([...story.slice(fourth, fifth).map(shot), 'weakpoint']);
 const alchemyArt = new Set([...story.slice(fifth).map(shot), 'scatter']);
+const revisedChapterThreeArt = new Set(['turn', 'laugh', 'bangle', 'charred']);
 const imagePath = (name) =>
   'art/' +
   name +
@@ -71,9 +79,11 @@ const imagePath = (name) =>
     ? '?v=assay-4'
     : newArt.has(name)
       ? '?v=equal-2'
-      : revisedPortraits.has(name)
-        ? '?v=loupe-4'
-        : '');
+      : revisedChapterThreeArt.has(name)
+        ? '?v=loom-iii-1'
+        : revisedPortraits.has(name)
+          ? '?v=loupe-4'
+          : '');
 function prime(name) {
   const img = new Image();
   img.src = imagePath(name);
@@ -144,6 +154,7 @@ function picture(name, close = false, instant = false, focus = '') {
   });
 }
 function show(screen) {
+  opticalShot = null;
   if (screen !== 'loom') pendingLoom = null;
   if (screen !== 'cinema') $('#cinematic-cue').textContent = '';
   for (const id of [
@@ -152,7 +163,6 @@ function show(screen) {
     'puzzle',
     'ending',
     'loom',
-    'traces',
     'conduit',
     'assay',
   ])
@@ -193,6 +203,14 @@ const chapters = [
 ]);
 const burstBeat = story.findIndex((beat) => beat[4] === 'i-43-fire');
 
+function showOptics(name) {
+  opticalShot = name;
+  effects.optical(name, storyLoom.opticalMarks());
+}
+window.addEventListener('resize', () => {
+  if (opticalShot) showOptics(opticalShot);
+});
+
 // One lazily created document, also used by the optional workshop. It never
 // enters standalone mode, so it neither opens the lab slot nor owns audio.
 const loom = $('#loom');
@@ -223,7 +241,7 @@ function loadLoom() {
   child.addEventListener('load', () => {
     if (frame === child) attachLoom();
   }, { once: true });
-  child.src = 'loom/?embed&v=story-9';
+  child.src = 'loom/?embed&v=story-12';
   frame = child;
   loom.append(child);
 }
@@ -257,12 +275,32 @@ async function leaveLoom(index, edges) {
     effects.fusion();
     await new Promise((resolve) => setTimeout(resolve, reduced.matches ? 850 : 2550));
   }
+  const beat = story[at];
+  if (beat === 'wave' || beat === 'lens') {
+    storyLoom.persist(at + 1);
+    show('cinema');
+    if (beat === 'wave') {
+      await picture('vortex', false, true);
+      if (page !== at) return;
+      const map = Embers.project(traces.restore());
+      soundtrack.hit('whoosh', 0.62, 0.9 + map.speed * 0.23);
+      $('#cinematic-cue').textContent = 'Огненная волна скручивается в спираль.';
+      await new Promise((resolve) => setTimeout(resolve, effects.wave(map)));
+    } else {
+      await picture('braceletbeam', false, true);
+      if (page !== at) return;
+      soundtrack.hit('glass', 0.47);
+      $('#cinematic-cue').textContent = 'Свет браслета проявил пятна на полу.';
+      effects.scene('');
+      await new Promise((resolve) => setTimeout(resolve, reduced.matches ? 320 : 650));
+    }
+  }
   if (page !== at) return;
   if (index === 4) soundtrack.blend(1);
   page++;
-  render();
+  render({ afterWave: beat === 'wave' });
 }
-function render({ fromReadPointer = false } = {}) {
+function render({ fromReadPointer = false, afterWave = false } = {}) {
   const beat = story[page];
   if (page === second) soundtrack.blend(0);
   if (page === fourth) exchange.startOver();
@@ -284,7 +322,8 @@ function render({ fromReadPointer = false } = {}) {
     ? storyLoom.path(2, 'end0', 'fire') ? 'base' : storyLoom.path(2, 'end1', 'fire') ? 'crest' : ''
     : '';
   // Cut directly to the aftermath; don't leave the burst underneath the reading frame.
-  picture(name, name === previous, page === burstBeat + 1, focus);
+  const floorCut = name === 'crouch' || name === 'charred';
+  const painted = picture(name, name === previous, page === burstBeat + 1 || floorCut, focus);
   const upcoming = story
     .slice(page + 1, page + 4)
     .map(shot)
@@ -305,12 +344,6 @@ function render({ fromReadPointer = false } = {}) {
       exchange.begin(beat);
       return;
     }
-    if (beat === 'wave' || beat === 'lens') {
-      show('traces');
-      effects.scene('');
-      traces.begin(beat);
-      return;
-    }
     const index = StoryLoom.beats.indexOf(beat);
     if (index >= 0) {
       if (beat === 'return') prime('burst');
@@ -319,6 +352,7 @@ function render({ fromReadPointer = false } = {}) {
         prime('bridge');
       }
       if (beat === 'pulse') soundtrack.blend(0);
+      if (beat === 'wave' || beat === 'lens') prime(beat === 'wave' ? 'vortex' : 'braceletbeam');
       openLoom(storyLoom.enter(index), {
         story: true,
         fromReadPointer: fromReadPointer && !read.hidden,
@@ -334,9 +368,15 @@ function render({ fromReadPointer = false } = {}) {
   if (page === burstBeat) prime('burst');
   const [, who, line, cue] = beat;
   show('read');
-  if ((name === 'empty' || name === 'traceswall' || name === 'hotwall') && traces.restore())
-    effects.remnants(Embers.project(traces.restore()), traces.echoes(), name !== 'empty');
-  else effects.scene(name);
+  const record = ['empty', 'traceswall', 'hotwall'].includes(name) ? traces.restore() : null;
+  if (floorCut) {
+    effects.scene('');
+    const cursor = page;
+    Promise.resolve(painted).then(() => {
+      if (page === cursor && !read.hidden) showOptics(name);
+    });
+  } else if (record) effects.remnants(Embers.project(record), traces.echoes(), name !== 'empty');
+  else effects.scene(afterWave ? '' : name);
   if (cue) soundtrack.hit(cue);
   const [first, speech, after] = line.split('\n');
   const action = speech === undefined ? '' : first;

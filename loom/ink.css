@@ -394,9 +394,11 @@ dialog p {
     grid-template-rows: 1fr 1fr;
     align-items: center;
   }
+  #field {
+    grid-area: 1/1/3/2;
+  }
   #board {
     width: min(100%, 93dvh);
-    grid-area: 1/1/3/2;
   }
   footer,
   header {
@@ -405,6 +407,74 @@ dialog p {
 }
 [hidden] {
   display: none !important;
+}
+#field {
+  min-width: 0;
+  margin: auto 0;
+}
+.field-scene #field {
+  width: min(100% - 10px, max(263px, 46dvh), 438px);
+  margin-inline: auto;
+}
+.field-scene .node {
+  min-width: 44px;
+  min-height: 44px;
+}
+.field-scene #board {
+  width: 100%;
+}
+#effect {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+#effect text {
+  fill: #f3d9b5;
+  text-anchor: middle;
+  font: 600 13px system-ui, sans-serif;
+}
+.violet-halo {
+  stroke: #b486ff;
+  stroke-width: 5;
+  opacity: .42;
+}
+.violet-core {
+  stroke: #e7ceff;
+  stroke-width: 1.8;
+}
+.field-scene .board-motif {
+  opacity: .14;
+}
+.field-scene .end .name {
+  top: 87%;
+}
+.field-scene .end:focus-visible {
+  outline-offset: -2px;
+}
+.quiet:not(.cast-once) #feedback {
+  clip-path: inset(50%);
+}
+.field-scene #feedback {
+  display: block;
+  height: 3.69em;
+  min-height: 3.69em;
+  margin-block: 3px 5px;
+  overflow: auto;
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  .field-scene #field {
+    width: min(100% - 10px, max(244px, 42dvh), 438px);
+  }
+  .embedded.field-scene header {
+    min-height: 112px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  .field-scene #field {
+    width: min(100% - 8px, max(254px, 67dvh));
+  }
 }
 .embedded body {
   background: #090f18;

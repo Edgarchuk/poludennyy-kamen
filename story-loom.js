@@ -1,7 +1,10 @@
 'use strict';
 // Story progress is separate from the standalone loom and the legacy trace slots.
 const StoryLoom = ((rules) => {
-  const beats = ['water', 'pillar-loom', 'weave', 'return', 'pulse', 'density'];
+  const beats = ['water', 'pillar-loom', 'weave', 'return', 'pulse', 'density', 'wave', 'lens'];
+  const wave = beats.indexOf('wave');
+  const lens = beats.indexOf('lens');
+  const schema = 4;
   const defaultGrip = 1;
   const panels = [
     [
@@ -64,32 +67,50 @@ const StoryLoom = ((rules) => {
   function restore(storage, key, story) {
     const saved = read(storage, slot(key)) ?? read(storage, slot(key, 2));
     const legacy = read(storage, key);
-    const page =
+    const modern = saved?.schema === schema;
+    const bookmark =
       Number.isInteger(saved?.page) && saved.page >= 0 && saved.page < story.length
         ? saved.page
         : (Number.isInteger(legacy) && legacyOrder(story)[legacy]) || 0;
+    const lensPage = story.indexOf('lens');
+    // In the old order the two adjacent pages were crouch, lens. Both now
+    // enter lens; once saved in this schema crouch is a distinct bookmark.
+    const page = !modern && lensPage >= 0 && story[lensPage + 1]?.[0] === 'crouch' &&
+      (bookmark === lensPage || bookmark === lensPage + 1) ? lensPage : bookmark;
     const done = [];
     let draft;
+    let legacyWaveAllowed = !modern || saved.legacyWaveAllowed !== false;
     const next = (index) => done[index] && rules.next(level(index), done[index]);
     const grip = () => next(2)?.level.grip ?? defaultGrip;
     const inherited = () => !!(done[2] && done[3]);
     function level(index) {
+      if (index === wave) return rules.scene(7, grip());
+      if (index === lens) return next(wave)?.level ?? rules.scene(8, defaultGrip, 2);
       return rules.scene(index, index === 3 || (index >= 4 && inherited()) ? grip() : defaultGrip);
     }
-    for (let i = 0; i < beats.length; i++) {
-      const valid = rules.restore(level(i), saved?.done?.[i]);
-      if (valid && rules.run(level(i), valid).won) done[i] = valid;
+    const lensBasis = () => {
+      const { grip, variant } = level(lens);
+      return [Boolean(done[wave]), grip, variant].join(':');
+    };
+    const storedCount = modern ? beats.length : wave;
+    for (let i = 0; i < storedCount; i++) {
+      const model = level(i);
+      const valid = rules.restore(model, saved?.done?.[i]);
+      if (valid && (i !== lens || saved.lensBasis === lensBasis()) && rules.run(model, valid).won)
+        done[i] = valid;
     }
     const current = beats.indexOf(story[page]);
-    if (current >= 0 && saved?.draft?.index === current) {
+    if (current >= 0 && current < storedCount && saved?.draft?.index === current &&
+        (current !== lens || saved.lensBasis === lensBasis())) {
       const edges = rules.restore(level(current), saved.draft.edges);
       if (edges) draft = { index: current, edges };
     }
     function enter(index) {
-      const [title, task, art, who, hint, win] = panels[index];
       const model = level(index);
-      const carry = next(index - 1);
+      const carry = index < wave ? next(index - 1) : null;
       const edges = draft?.index === index ? draft.edges : (carry?.edges ?? []);
+      if (index >= wave) return { level: model, edges };
+      const [title, task, art, who, hint, win] = panels[index];
       return {
         level: {
           ...model,
@@ -111,7 +132,8 @@ const StoryLoom = ((rules) => {
     }
     function accept(index, record) {
       const edges = rules.restore(level(index), record);
-      if (!edges || !rules.next(level(index), edges)) return false;
+      if (!edges || !rules.run(level(index), edges).won) return false;
+      if (index <= wave) legacyWaveAllowed = false;
       done.length = index + 1;
       done[index] = edges;
       draft = undefined;
@@ -119,17 +141,22 @@ const StoryLoom = ((rules) => {
     }
     function startChapter(chapter) {
       draft = undefined;
-      if (chapter === 0) done.length = 0;
-      if (chapter === 1 && done.length > 4) done.length = 4;
+      const limit = [0, 4, wave][chapter];
+      if (limit === undefined) return;
+      done.length = Math.min(done.length, limit);
+      legacyWaveAllowed = false;
     }
     function persist(cursor) {
       try {
         storage.setItem(
           slot(key),
           JSON.stringify({
+            schema,
             page: cursor,
             done,
             draft: beats[draft?.index] === story[cursor] ? draft : undefined,
+            lensBasis: done[lens] || draft?.index === lens ? lensBasis() : undefined,
+            legacyWaveAllowed,
           }),
         );
       } catch {}
@@ -137,12 +164,31 @@ const StoryLoom = ((rules) => {
     function path(index, end, element, edges = done[index]) {
       return edges && rules.path(level(index), edges, end, element);
     }
+    function opticalMarks() {
+      if (!done[lens]) return null;
+      const model = level(lens);
+      return rules.run(model, done[lens]).won ? model.marks.slice() : null;
+    }
+    function waveDrawing() {
+      const edges = done[wave];
+      if (!edges) return null;
+      const model = level(wave);
+      const { won, actual } = rules.run(model, edges);
+      if (!won) return null;
+      const paths = model.ends.map((end, i) => {
+        const [core, shell] = actual[i].split(':');
+        return [core, shell].filter((source) => rules.sources.includes(source))
+          .map((source) => rules.path(model, edges, end, source));
+      });
+      return { actual, paths };
+    }
     function echoes() {
       const water = path(0, 'end0', 'water');
       const charge = path(4, 'end' + level(4).grip, 'bolt');
       return { water, charge };
     }
-    return { page, enter, saveDraft, accept, startChapter, persist, path, echoes };
+    return { page, enter, saveDraft, accept, startChapter, persist, path, echoes, waveDrawing, opticalMarks,
+      allowsLegacyWave: () => legacyWaveAllowed };
   }
   return { beats, restore, read, slot };
 })(typeof module === 'undefined' ? Loom : require('./loom/rules.js'));

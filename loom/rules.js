@@ -1,7 +1,7 @@
 'use strict';
 // A signal is a free element, a shaped element, or a core surrounded by a second element.
 const Loom = (() => {
-  const sources = ['water', 'fire', 'bolt'];
+  const sources = ['water', 'fire', 'bolt', 'heat', 'light', 'glass'];
   const inputs = (id) => (sources.includes(id) ? 0 : id === 'weave' ? 2 : 1);
   const outputs = (id) => (id.startsWith('end') ? 0 : id.startsWith('fork') ? 2 : 1);
   const lessons = [
@@ -100,7 +100,74 @@ const Loom = (() => {
       ? Math.floor(sample * variantCount)
       : (previous + 1 + Math.floor(sample * (variantCount - 1))) % variantCount;
   }
-  function scene(index, grip = 0, variant = 0) {
+  const waveForms = [
+    ['fire:heat', 'fire:heat', 'fire:thread'],
+    ['fire:thread', 'fire:heat', 'fire:heat'],
+    ['fire', 'fire:heat', 'heat'],
+    ['heat', 'fire:heat', 'fire'],
+  ];
+  const waveVariant = (actual) => waveForms.findIndex((form) => form.every((v, i) => v === actual[i]));
+  const optical = {
+    fire: 'light',
+    heat: 'glass',
+    'fire:thread': 'light:thread',
+    'fire:heat': 'glass:light',
+    'water:thread': 'light:thread',
+    'glass:thread': 'glass:thread',
+  };
+  const controls = [
+    ['fire:heat', 'glass:thread', 'fire'],
+    ['fire:thread', 'fire:thread', 'fire:heat'],
+    ['heat', 'fire:heat', 'glass:thread'],
+  ];
+  function third(index, grip, variant) {
+    const amir = index === 7;
+    const control = !amir && variant >= waveForms.length;
+    const traces = amir ? null : (control ? controls[variant - waveForms.length] : waveForms[variant]).slice();
+    const wetAt = !amir && !control && grip === 0
+      ? traces.findIndex((v, i) => i !== 1 && (v === 'heat' || v === 'fire:heat'))
+      : -1;
+    const marks = traces?.map((t, i) => i === wetAt ? 'water:thread' : t);
+    const ends = positions.map((i) => 'end' + i);
+    // Same directed ports and operators, different sources and receivers.
+    return {
+      index,
+      grip,
+      variant,
+      chapter: control ? 'Вне книги · контроль' : amir ? 'III · Амир' : 'III · Лиза',
+      title: amir ? 'Волна в одиночку' : 'Проявить следы',
+      task: control
+        ? 'Свет браслета ложится на другой участок пола.'
+        : amir
+          ? 'Смотрите. Без лишних танцев.'
+          : 'Свет от браслета скользнул по полу, подсветив обугленные точки и тонкие водяные разводы.',
+      win: amir ? 'Огонь рванул вперёд плотной волной.' : 'Свет лёг по контурам следов.',
+      art: amir ? 'palms' : 'braceletbeam',
+      points: {
+        ...(amir ? { fire: [76, 329], heat: [284, 329] } : { light: [76, 329], glass: [284, 329] }),
+        thread: [76, 237],
+        weave: [180, 218],
+        ...(amir ? {} : { thread2: [284, 237] }),
+        fork: [82, 139],
+        fork2: [278, 139],
+        ...Object.fromEntries(ends.map((id, i) => [id, [65 + i * 115, 49]])),
+      },
+      names: {
+        fire: 'Пламя', heat: 'Жар', light: 'Свет', glass: 'Стекло',
+        thread: 'Нить', thread2: 'Нить', weave: 'Сплести', fork: 'Разделить', fork2: 'Разделить',
+        end0: amir ? 'Левый край' : 'Слева', end1: amir ? 'Середина' : 'В центре', end2: amir ? 'Правый край' : 'Справа',
+      },
+      ends,
+      goals: amir ? null : marks.map((mark) => optical[mark]),
+      forms: amir ? [waveForms[0].slice(), waveForms[2].slice()] : null,
+      traces,
+      marks,
+      wetAt,
+      control,
+    };
+  }
+  function scene(index, grip = index >= 7 ? 1 : 0, variant = 0) {
+    if (index === 7 || index === 8) return third(index, grip, variant);
     const [chapter, title, task, win, art] = lessons[index];
     const test = index === 6;
     const goals = [
@@ -223,7 +290,9 @@ const Loom = (() => {
     if (!inputs(id)) return id;
     if (signals.includes('lost')) return 'lost';
     const [s] = signals;
-    if (id === 'thread' || id === 'orb') return sources.includes(s) ? s + ':' + id : 'lost';
+    const shape = id === 'thread2' ? 'thread' : id;
+    if (shape === 'thread' || shape === 'orb')
+      return sources.includes(s) ? s + ':' + shape : 'lost';
     if (id === 'weave') {
       const core = signals.find((v) => v.endsWith(':thread'));
       const shell = signals.find((v) => sources.includes(v));
@@ -248,6 +317,10 @@ const Loom = (() => {
       Object.assign(result, Object.fromEntries(wave));
     }
     const actual = level.ends.map((id) => result[id]);
+    if (level.forms) {
+      const variant = waveVariant(actual);
+      return { result, waves, actual, variant, goals: variant < 0 ? null : waveForms[variant].slice(), won: variant >= 0 };
+    }
     const swapped =
       level.choice &&
       (actual[1] === wrapped || (actual[0] === water && actual[1] !== water)) &&
@@ -258,6 +331,12 @@ const Loom = (() => {
   function next(level, edges, variant = 0) {
     const outcome = run(level, edges);
     if (!outcome.won) return null;
+    if (level.index === 7) return { level: scene(8, level.grip, outcome.variant), edges: [] };
+    if (level.index === 8) {
+      if (level.control) return null;
+      const pairedLight = level.goals.filter((g) => g === 'light:thread').length === 2;
+      return { level: scene(8, level.grip, variant === 6 ? 6 : pairedLight ? 4 : 5), edges: [] };
+    }
     const grip = level.choice ? outcome.actual.indexOf(wrapped) : level.grip;
     const future = scene(Math.min(6, level.index + 1), grip, variant);
     // After the steam clears, only the water source remains. The singed end is visible.

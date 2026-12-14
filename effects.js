@@ -65,6 +65,7 @@ const effects = (() => {
       'shield',
       'searchglow',
       'bangle',
+      'braceletbeam',
       'lightglass',
       'floorlight',
       'empty',
@@ -332,51 +333,165 @@ const effects = (() => {
   }
   function wave(map) {
     stop();
-    const duration = 2.25 - map.speed * 0.53;
-    if (reduced.matches) return 930;
-    const size = Math.min(w, h);
-    // Wind flame tongues around the painted vortex, then follow the
-    // three escaping jets into the same places that Lisa can recover.
-    const seeds = Array.from({ length: 164 }, (_, i) => [i % 3, Math.random(), Math.random() - 0.5]);
-    animate(duration, (seconds) => {
-      const t = seconds / duration,
-        fade = Math.min(t * 6, 1, (1 - t) * 4);
-      c.globalCompositeOperation = 'lighter';
-      const [dx, dy] = map.wake[Math.min(31, Math.floor(t * 52))];
-      const cx = w * (0.43 + (dx - 180) / 1200),
-        cy = h * (0.26 + dy / 1200);
-      // Fine, tapered ribbons of light pick out the brushwork rather than covering it.
-      for (let i = 0; i < 12; i++) {
-        c.beginPath();
-        for (let j = 0; j <= 96; j++) {
-          const q = (j > 48 ? 96 - j : j) / 48,
-            angle = i * 2.39 + q * 1.72 - t * 5.7;
-          const width = (j > 48 ? -1 : 1) * (0.004 + 0.009 * (i % 3)) * sin(q * PI);
-          const radius = size * (0.11 + 0.4 * q + 0.037 * sin(i + t * 7 + q * 9) + width) * (0.6 + t);
-          c.lineTo(cx + cos(angle) * radius, cy + sin(angle) * radius * 0.86);
-        }
-        c.globalAlpha = fade * 0.5;
-        c.fillStyle = i % 3 ? '#eb5d08' : '#ffc95c';
-        c.fill();
+    if (reduced.matches) return 680;
+    const art = $('#scene').lastElementChild;
+    if (!art.naturalWidth || !art.naturalHeight) return 0;
+    let x0, y0, aw, ah;
+    const broad = map.front.some((part) => part.material === 'fire:thread');
+    const span = broad ? 3.05 : 2.0;
+    const start = 4.28 - span / 2 + map.lean * 0.43;
+    const duration = broad ? 1.9 : 1.55;
+    const limit = (x) => Math.min(1, Math.max(0, x));
+    const noise = (i) => (sin(i * 42.37 + 0.24) + 1) / 2;
+    function track(q, r) {
+      const i = Math.min(2, Math.floor(limit(q) * 3));
+      const { line } = map.front[i];
+      const t = limit(q * 3 - i) * (line.length - 1);
+      const j = Math.floor(t);
+      const y = line[j][1] + ((line[j + 1]?.[1] ?? line[j][1]) - line[j][1]) * (t - j);
+      const bend = y - line[0][1] - (line.at(-1)[1] - line[0][1]) * t / (line.length - 1);
+      const a = start + q * span;
+      const radius = r + bend * 0.0015 * sin(q * PI);
+      // Trace the upper painted swoop, stopping before either hand or the floor.
+      return [x0 + aw * (0.49 + 0.424 * cos(a) * radius),
+        y0 + ah * (0.35 + 0.233 * sin(a) * radius)];
+    }
+    function tongue(q, tail, radius, width, glow) {
+      const [x, y] = track(q, radius);
+      const [u, v] = track(q - tail, radius);
+      const fire = c.createLinearGradient(u, v, x, y);
+      fire.addColorStop(0, '#ff8b3200');
+      fire.addColorStop(0.48, '#ff832a');
+      fire.addColorStop(0.82, '#ffbd61');
+      fire.addColorStop(1, '#fff0bd00');
+      c.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const f = i <= 20 ? i / 20 : (40 - i) / 20;
+        const belly = sin(f * PI) ** 1.5;
+        const edge = (i <= 20 ? 1 : -1) * width * belly;
+        c.lineTo(...track(q - tail * (1 - f), radius + edge + 0.038 * belly * sin(f * 4 + q * 9)));
       }
-      for (const [i, s, d] of seeds) {
-        const age = t - s * 0.34,
-          [x, y] = map.marks[i];
-        if (age < 0) continue;
-        const vx = (x - 180) / 120 + d * 0.55,
-          vy = (y - 100) / 120 + s * 0.23;
-        streak(
-          cx + w * vx * age,
-          cy + h * vy * age,
-          -vx * size * 0.038,
-          -vy * size * 0.04,
-          1.3 + 2 * s,
-          '#ffb24c',
-          fade * (0.84 + 0.16 * sin(t * 24 + d * 23)),
-        );
+      c.closePath();
+      c.globalAlpha = glow;
+      c.fillStyle = fire;
+      c.fill();
+    }
+    animate(duration, (seconds) => {
+      const box = art.getBoundingClientRect(), surface = canvas.getBoundingClientRect();
+      if (surface.width !== w || surface.height !== h) fit();
+      // The cinema uses the whole painting, so image and ribbon share its box.
+      ({ width: aw, height: ah } = box);
+      x0 = box.left - surface.left;
+      y0 = box.top - surface.top;
+      const t = seconds / duration;
+      const glow = Math.min(1, t * 8, (1 - t) * 4);
+      c.globalCompositeOperation = 'screen';
+      for (let i = 0; i < (broad ? 20 : 13); i++) {
+        const q = t * (broad ? 1.19 : 1.38) + noise(i + 11) * 0.68 - 0.46;
+        if (q <= 0.04 || q >= 1) continue;
+        const localGlow = Math.min(q * 9, (1 - q) * 7, 1) * glow;
+        const iPart = Math.min(2, Math.floor(q * 3));
+        const material = map.front[iPart].material;
+        tongue(q, Math.min(q - 0.01, 0.16 + noise(i + 12) * 0.19),
+          0.77 + noise(i) * 0.25, 0.027 + noise(i + 4) * 0.072,
+          localGlow * (material === 'heat' ? 0.22 : 0.48));
+      }
+      for (let i = 0; i < 68; i++) {
+        const q = t * (0.68 + noise(i + 9) * 0.56) + noise(i) - 0.57;
+        if (q <= 0.02 || q >= 0.99) continue;
+        const radius = 0.77 + noise(i + 21) * 0.29;
+        const [x, y] = track(q, radius), [u, v] = track(q - 0.011, radius);
+        streak(x, y, u - x, v - y, 0.5 + noise(i + 30) * 1.85,
+          i % 3 ? '#ffae58' : '#ffe5a1', glow * noise(i + 20) * 0.78);
       }
     });
     return duration * 1000;
+  }
+  // These are reflections on the wood, not the socket symbols or a map of the cast.
+  const boardTraces = {
+    'water:thread': new Path2D('M-34 3C-18 -1 -14 -7 -3 -5S18 1 36 -8C23 1 9 6 -4 1S-23 7 -34 3Z'),
+    'fire:thread': new Path2D('M-29 5C-21 -2 -12 -3 -3 -1S11 2 17 -3 25 -4 30 -5'),
+    'fire:heat': new Path2D('M-27 8C-35 -1 -15 -14 10 -11S39 1 21 9 -26 13 -15 1 -3 -6 15 -3 16 6 -5 3'),
+    fire: new Path2D('M-20 1l4 -6 7 1 5 -4 12 3 9 -1 4 5 -2 5 -8 3 -8 -2 -9 3 -11 -3Z'),
+    heat: new Path2D('M-22 4C-17 -2 -4 -6 7 -6S27 -2 19 2 1 8 -22 4Z'),
+  };
+  function optical(shot, marks) {
+    stop();
+    if (!marks && shot !== 'charred') return;
+    const art = $('#scene').lastElementChild;
+    if (!art?.naturalWidth) return;
+    const r = art.getBoundingClientRect(), surface = canvas.getBoundingClientRect();
+    const x0 = r.left - surface.left, y0 = r.top - surface.top;
+    const onArt = ([x, y]) => [x0 + x * r.width, y0 + y * r.height];
+    function glow(x, y, rx, ry, color) {
+      c.save();
+      c.translate(x, y);
+      c.scale(rx, ry);
+      const fill = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      fill.addColorStop(0, color);
+      fill.addColorStop(1, '#0000');
+      c.fillStyle = fill;
+      c.fillRect(-1, -1, 2, 2);
+      c.restore();
+    }
+    let positions, scale, angle;
+    if (shot === 'crouch') {
+      positions = [[.26, .905], [.53, .911], [.79, .936]].map(onArt);
+      scale = r.width / 410;
+      angle = -.24;
+    } else {
+      positions = [[.27, .426], [.50, .448], [.72, .406]].map(onArt);
+      scale = r.width / 410;
+      angle = -.53;
+      // Only this line of dialogue calls attention to the existing burns.
+      c.save();
+      c.globalCompositeOperation = 'screen';
+      for (const p of [[.23, .341], [.67, .235], [.776, .523], [.432, .626]]) {
+        glow(...onArt(p), r.width * .071, r.height * .038, '#c4aa7e36');
+      }
+      c.restore();
+    }
+    c.save();
+    for (const [i, mark] of (marks ?? []).entries()) {
+      const shape = boardTraces[mark];
+      if (!shape) continue;
+      const [x, y] = positions[i];
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle + (i - 1) * .035);
+      c.scale(scale, scale * .67);
+      const water = mark === 'water:thread', soot = mark === 'fire', glass = mark === 'heat';
+      if (soot || water || glass) {
+        c.fillStyle = soot ? '#17100de8' : water ? '#739aaf9c' : '#9ad9c84e';
+        c.fill(shape);
+      }
+      if (soot || water) {
+        c.lineWidth = 2.5;
+        c.strokeStyle = '#121117b8';
+        c.stroke(shape);
+      }
+      c.globalCompositeOperation = 'screen';
+      c.lineWidth = 1.4;
+      c.strokeStyle = soot ? '#ba8761a8' : water ? '#e2f5ffbf' : glass ? '#acf7dbc7' : '#ffe4aaab';
+      c.shadowColor = water ? '#a9d8f6' : glass ? '#9df8d6' : '#ffcb82';
+      c.shadowBlur = 3 * scale;
+      c.stroke(shape);
+      if (mark === 'fire:heat') {
+        c.strokeStyle = '#afffe095';
+        c.lineWidth = 1.3;
+        c.stroke(new Path2D('M-11 0q4 -3 10 -3m1 4 5 -2m2 3 5 -2'));
+      }
+      if (glass || soot) {
+        c.fillStyle = soot ? '#bb866a90' : '#d8ffebbc';
+        for (const [a, b, d] of [[-12, 0, 1.7], [-4, -2, 1.1], [6, 1, 1.3], [13, -2, .8]]) {
+          c.beginPath();
+          c.ellipse(a, b, d * 1.5, d * .7, 0, 0, 2 * PI);
+          c.fill();
+        }
+      }
+      c.restore();
+    }
+    c.restore();
   }
   function remnants(map, { water, charge }, wall = false) {
     // The last shot remembers the marks without requiring a second puzzle.
@@ -477,5 +592,5 @@ const effects = (() => {
       }
     });
   }
-  return { scene, trail, burst, fusion, wave, remnants, exchange };
+  return { scene, trail, burst, fusion, wave, optical, remnants, exchange };
 })();

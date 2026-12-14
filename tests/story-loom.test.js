@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const S = require('../story-loom');
 const L = require('../loom/rules');
+const Embers = require('../embers');
 const story = vm.runInNewContext(fs.readFileSync(require.resolve('../story.js'), 'utf8') + '\nstory');
 const key = 'noon:evening:3';
 const labSlots = [
@@ -75,7 +76,8 @@ test('legacy cursors migrate only once; all existing trace slots are untouched',
     ];
     const storage = setup(legacy);
     const progress = S.restore(storage, key, story);
-    const expected = cursor + insertions.filter(([before]) => cursor >= before).length;
+    const shifted = cursor + insertions.filter(([before]) => cursor >= before).length;
+    const expected = shifted === story.indexOf('lens') + 1 ? shifted - 1 : shifted;
     assert.equal(progress.page, expected, `legacy bookmark ${cursor}`);
     progress.persist(expected);
     assert.equal(JSON.parse(storage.getItem(S.slot(key))).page, expected);
@@ -220,4 +222,158 @@ test('v2/v3 saves keep bookmarks and draft ink, but only v4-valid results carry 
       assert.deepEqual(S.restore(paused, key, story).enter(4).edges, oldGraph);
     }
   }
+});
+
+const waveIndex = 6, lensIndex = 7;
+const wide = 'fire>thread thread>fork fork>weave fork>end2 heat>weave weave>fork2 fork2>end0 fork2>end1';
+const tight = 'fire>fork fork>end0 fork>thread thread>weave heat>fork2 fork2>end2 fork2>weave weave>end1';
+const lensFallback = 'light>fork fork>end0 fork>weave glass>fork2 fork2>end2 fork2>thread thread>weave weave>end1';
+const mirrored = (route) => route.replace(/end([02])/g, (_, n) => 'end' + (2 - Number(n)));
+
+test('all v2/v3 and current bookmarks preserve the book order, with exactly one lens migration', () => {
+  const lens = story.indexOf('lens');
+  assert.equal(story.length, 211);
+  assert.equal(story[lens - 1][0], 'bangle');
+  assert.equal(story[lens + 1][0], 'crouch');
+  assert.equal(story[lens + 2][0], 'charred');
+  assert.equal(S.beats[waveIndex], 'wave');
+  assert.equal(S.beats[lensIndex], 'lens');
+  for (const version of [2, 3]) for (let cursor = 0; cursor < story.length; cursor++) {
+    const storage = setup([[S.slot(key, version), JSON.stringify({ page: cursor })]]);
+    const initial = S.restore(storage, key, story);
+    assert.equal(initial.page, cursor === lens + 1 ? lens : cursor, `${version}:${cursor}`);
+    initial.persist(cursor);
+    assert.equal(S.restore(storage, key, story).page, cursor, `current:${cursor}`);
+  }
+});
+
+test('III restores exactly the actual wave and optics ink; chapter replay forgets later drawings', () => {
+  for (const grip of [0, 1]) for (const [variant, route] of [wide, mirrored(wide), tight, mirrored(tight)].entries()) {
+    const old = JSON.stringify(Embers.cast([[20, 115], [310, 73]], 320));
+    const storage = setup([[key + ':wave', old], ...labSlots]);
+    let progress = S.restore(storage, key, story);
+    assert(progress.allowsLegacyWave());
+    for (let i = 0; i < recipes.length; i++) {
+      const links = i === 2 && grip ? recipes[2].replace(/end([01])/g, (_, n) => 'end' + (1 - n)) : recipes[i];
+      assert(progress.accept(i, draw(progress.enter(i).level, links, ink)));
+    }
+    const { level: probe } = progress.enter(4);
+    assert(progress.accept(4, draw(probe, probes[grip], ink)));
+    const joint = progress.enter(5);
+    assert(progress.accept(5, draw(joint.level, corrections[grip], [], joint.edges)));
+    const amir = progress.enter(waveIndex);
+    assert.equal(amir.level.index, 7);
+    assert.equal(amir.level.grip, grip);
+    assert.deepEqual(amir.edges, []);
+    const graph = draw(amir.level, route, ink);
+    progress.saveDraft(waveIndex, graph.slice(0, 2));
+    progress.persist(beat(waveIndex));
+    progress = S.restore(storage, key, story);
+    assert.deepEqual(progress.enter(waveIndex).edges, graph.slice(0, 2));
+    assert(progress.accept(waveIndex, graph));
+    const drawing = progress.waveDrawing();
+    const projection = Embers.fromLoom(drawing);
+    assert(Embers.valid(projection));
+    assert.deepEqual(drawing.actual, L.run(amir.level, graph).actual);
+    assert(drawing.paths.flat(2).some((p) => Array.isArray(p) && p[0] === ink[0][0]));
+    const lisa = progress.enter(lensIndex);
+    assert.equal(lisa.level.index, 8);
+    assert.deepEqual(lisa.level, L.scene(8, grip, variant));
+    assert.deepEqual(lisa.edges, []);
+    const optical = draw(lisa.level, 'light>fork fork>weave', ink);
+    progress.saveDraft(lensIndex, optical);
+    progress.persist(beat(lensIndex));
+    const record = JSON.parse(storage.getItem(S.slot(key)));
+    assert.deepEqual(record.done[waveIndex], graph);
+    record.variant = 6; // Never affects the derived surface.
+    storage.setItem(S.slot(key), JSON.stringify(record));
+    progress = S.restore(storage, key, story);
+    assert.deepEqual(progress.waveDrawing(), drawing);
+    assert.deepEqual(Embers.fromLoom(progress.waveDrawing()), projection);
+    assert.deepEqual(progress.enter(lensIndex), { level: lisa.level, edges: optical });
+    assert.equal(progress.allowsLegacyWave(), false);
+    for (const chapter of [2, 1, 0]) {
+      progress.startChapter(chapter);
+      assert.equal(progress.waveDrawing(), null);
+      assert.deepEqual(progress.enter(lensIndex), { level: L.scene(8, 1, 2), edges: [] });
+      if (chapter === 2) assert.equal(progress.enter(waveIndex).level.grip, grip);
+      if (chapter === 0) assert.equal(progress.enter(waveIndex).level.grip, 1);
+    }
+    progress.persist(beat(waveIndex));
+    assert.equal(S.restore(storage, key, story).allowsLegacyWave(), false);
+    assert.equal(storage.getItem(key + ':wave'), old);
+    for (const [id, value] of labSlots) assert.equal(storage.getItem(id), value);
+  }
+});
+
+test('direct or corrupt lens uses a dry tight fallback, without reusing stale optics or the old gesture', () => {
+  const blocked = { getItem() { throw Error('blocked'); }, setItem() { throw Error('blocked'); } };
+  const noStorage = S.restore(blocked, key, story);
+  assert.deepEqual(noStorage.enter(lensIndex), { level: L.scene(8, 1, 2), edges: [] });
+  const lens = noStorage.enter(lensIndex).level;
+  assert(noStorage.accept(lensIndex, draw(lens, lensFallback, ink)));
+  assert.doesNotThrow(() => noStorage.persist(beat(lensIndex) + 1));
+  const storage = setup();
+  let progress = S.restore(storage, key, story);
+  const model = progress.enter(waveIndex).level;
+  assert(progress.accept(waveIndex, draw(model, wide, ink)));
+  progress.saveDraft(lensIndex, draw(lens, 'light>fork', ink));
+  progress.persist(beat(lensIndex));
+  const record = JSON.parse(storage.getItem(S.slot(key)));
+  record.done[waveIndex].pop();
+  storage.setItem(S.slot(key), JSON.stringify(record));
+  progress = S.restore(storage, key, story);
+  assert.equal(progress.page, beat(lensIndex));
+  assert.deepEqual(progress.enter(lensIndex), { level: L.scene(8, 1, 2), edges: [] });
+  assert.equal(progress.waveDrawing(), null);
+  assert.equal(progress.allowsLegacyWave(), false);
+  assert(progress.accept(lensIndex, draw(lens, lensFallback, ink)));
+  progress.persist(beat(lensIndex) + 1);
+  const after = S.restore(storage, key, story);
+  assert.equal(after.page, beat(lensIndex) + 1);
+  assert.equal(after.waveDrawing(), null);
+});
+
+test('reading gets only won optical marks, in floor order through mirror, water and reload', () => {
+  const wetLens = 'glass>thread thread>weave light>fork fork>weave fork>thread2 thread2>fork2 fork2>end0 fork2>end2 weave>end1';
+  for (const [waveRoute, lensRoute, expected] of [
+    [wide, wetLens, ['water:thread', 'fire:heat', 'fire:thread']],
+    [mirrored(wide), wetLens, ['fire:thread', 'fire:heat', 'water:thread']],
+    [null, lensFallback, ['fire', 'fire:heat', 'heat']],
+  ]) {
+    const storage = setup();
+    let progress = S.restore(storage, key, story);
+    if (waveRoute) {
+      assert(progress.accept(2, draw(progress.enter(2).level, recipes[2])));
+      assert(progress.accept(waveIndex, draw(progress.enter(waveIndex).level, waveRoute)));
+    }
+    const { level } = progress.enter(lensIndex);
+    const links = draw(level, lensRoute);
+    progress.saveDraft(lensIndex, links);
+    assert.equal(progress.opticalMarks(), null);
+    assert(progress.accept(lensIndex, links));
+    assert.deepEqual(progress.opticalMarks(), expected);
+    progress.opticalMarks().reverse();
+    progress.persist(beat(lensIndex) + 2);
+    progress = S.restore(storage, key, story);
+    assert.deepEqual(progress.opticalMarks(), expected);
+    progress.startChapter(2);
+    assert.equal(progress.opticalMarks(), null);
+  }
+});
+
+test('new Embers projection is deterministic and depends on front, mirror and ink', () => {
+  const mapOf = (route, stroke = []) => {
+    const progress = S.restore(setup(), key, story);
+    assert(progress.accept(waveIndex, draw(progress.enter(waveIndex).level, route, stroke)));
+    return Embers.project(Embers.fromLoom(progress.waveDrawing()));
+  };
+  const broad = mapOf(wide);
+  assert.deepEqual(broad, mapOf(wide));
+  assert.deepEqual(broad, mapOf(wide.split(' ').reverse().join(' ')));
+  assert.notDeepEqual(broad.front, mapOf(wide, ink).front);
+  assert.notDeepEqual(broad.marks, mapOf(wide, ink).marks);
+  assert.notEqual(Math.sign(broad.lean), Math.sign(mapOf(mirrored(wide)).lean));
+  assert.notEqual(broad.scatter, mapOf(tight).scatter);
+  assert.equal(broad.front.filter((v) => v.material === 'fire:heat').length, 2);
 });

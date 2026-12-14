@@ -75,6 +75,38 @@ main.cover #scene img {
   transform: scale(1.09);
   transform-origin: center 43%;
 }
+main:has(> #read:not([hidden])) #scene img:is([src*='/laugh.webp'], [src*='/lastdrop.webp']) {
+  --cut: 100cqw;
+  inset: auto;
+  height: auto;
+  object-fit: fill;
+  transform: none;
+}
+main:has(> #read:not([hidden])) #scene img[src*='/laugh.webp'] {
+  width: calc(2.15 * var(--cut));
+  left: calc(-0.15 * var(--cut));
+  top: calc(-0.29 * var(--cut));
+  clip-path: inset(0 46.5% 0 0);
+  mask-image: linear-gradient(black 63%, transparent 85%);
+}
+main:has(> #read:not([hidden])) #scene img[src*='/lastdrop.webp'] {
+  width: calc(1.53 * var(--cut));
+  left: calc(-0.31 * var(--cut));
+  top: calc(-1.25 * var(--cut));
+  clip-path: inset(60.5% 14.4% 0 0);
+  mask-image: linear-gradient(black 94%, transparent);
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  main:has(> #read:not([hidden])) #scene img:is([src*='/laugh.webp'], [src*='/lastdrop.webp']) {
+    --cut: min(52cqw, 75dvh);
+    margin-left: calc((52cqw - var(--cut)) / 2);
+    mask-image: linear-gradient(black 73%, transparent 95%);
+  }
+  main:has(> #read:not([hidden])) #scene img[src*='/lastdrop.webp'] {
+    top: calc(8dvh - 1.25 * var(--cut));
+    mask-image: linear-gradient(black 95%, transparent);
+  }
+}
 main.cover #scene:after {
   background: linear-gradient(transparent 38%, #080d1566 53%, var(--night) 75%);
 }
@@ -366,6 +398,77 @@ main.cinema #scene img[src*='/burst.webp'] {
 main.cinema #scene:after {
   background: none;
 }
+main.cinema #scene:has(> img:is([src*='/vortex.webp'], [src*='/braceletbeam.webp'])) {
+  background: radial-gradient(ellipse at center, #242522, #090f18 80%);
+}
+main.cinema #scene img:is([src*='/vortex.webp'], [src*='/braceletbeam.webp']) {
+  inset: 50% auto auto 50%;
+  width: min(100%, 74.15dvh);
+  height: auto;
+  translate: -50% -50%;
+  object-fit: fill;
+  mask-image: radial-gradient(ellipse 75% 75% at center, #000 65%, transparent);
+  -webkit-mask-image: radial-gradient(ellipse 75% 75% at center, #000 65%, transparent);
+}
+main.cinema #scene img[src*='/braceletbeam.webp'] {
+  inset-block-start: 0;
+  width: min(100%, 63dvh);
+  translate: -50% 0;
+  mask-image: linear-gradient(black 84%, transparent);
+  -webkit-mask-image: linear-gradient(black 84%, transparent);
+}
+main:has(> #read:not([hidden])) #scene img:is([src*='/crouch.webp'], [src*='/charred.webp']) {
+  inset: 0 auto auto 50%;
+  width: min(100%, 52dvh);
+  height: auto;
+  object-fit: fill;
+  translate: -50% 0;
+  transform: none;
+  mask-image: linear-gradient(black 95%, transparent);
+  -webkit-mask-image: linear-gradient(black 95%, transparent);
+}
+main:has(> #read:not([hidden])) #scene:has(> img:is([src*='/crouch.webp'], [src*='/charred.webp']))::after {
+  background: linear-gradient(transparent 62%, var(--night) 86%);
+}
+main:has(> #read:not([hidden])) #scene img[src*='/charred.webp'] {
+  filter: brightness(.61) saturate(.72);
+}
+@media (orientation: landscape) {
+  main.cinema #scene:has(> img[src*='/vortex.webp']) {
+    background: radial-gradient(ellipse at center, #332521, #10131b 54%, #090f18 87%);
+  }
+  main.cinema #scene img[src*='/vortex.webp'] {
+    mask-image: linear-gradient(90deg, transparent, black 4% 96%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 4% 96%, transparent);
+  }
+  main:has(> #read:not([hidden])) #scene img:is([src*='/crouch.webp'], [src*='/charred.webp']) {
+    left: 26%;
+    width: min(48%, 74dvh);
+    mask-image: linear-gradient(90deg, transparent, black 5% 95%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 5% 95%, transparent);
+  }
+  main:has(> #read:not([hidden])) #scene:has(> img[src*='/crouch.webp'])::after {
+    background: linear-gradient(transparent 95%, var(--night));
+  }
+  main:has(> #read:not([hidden])) #scene img[src*='/empty.webp'] {
+    mask-image: linear-gradient(transparent, black 5% 57%, #0009 80%, #0004), linear-gradient(90deg, black 78%, transparent);
+    mask-composite: intersect;
+  }
+}
+#chapter-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 8px auto 0;
+}
+#chapter-links button {
+  margin: 0;
+  padding: 0 6px;
+  font: 1rem Georgia, serif;
+  color: var(--gold);
+}
 #loom {
   align-self: stretch;
   min-width: 0;
@@ -616,6 +719,9 @@ nav {
       appear 0.38s ease-out,
       camera 4.7s ease-out both;
   }
+  main:has(> #read:not([hidden])) #scene img.enter:is([src*='/laugh.webp'], [src*='/lastdrop.webp']) {
+    animation: appear 0.38s ease-out;
+  }
   @keyframes camera {
     from {
       scale: 1.07;
@@ -655,6 +761,9 @@ nav {
   }
 }
 @media (max-height: 660px) {
+  #chapter-links {
+    margin-top: 0;
+  }
   #puzzle {
     padding: 48px 14px 10px;
   }
