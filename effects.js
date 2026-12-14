@@ -50,6 +50,13 @@ const effects = (() => {
     stop();
     if (!name || reduced.matches) return;
     const aqua = [
+      'sieve',
+      'partners',
+      'coverpair',
+      'chargeup',
+      'atmosphere',
+      'divert',
+      'still',
       'shield',
       'searchglow',
       'bangle',
@@ -72,6 +79,14 @@ const effects = (() => {
       'lastdrop',
     ].includes(name);
     const sparks = [
+      'hands',
+      'duel',
+      'pressure',
+      'broken',
+      'refused',
+      'space',
+      'regain',
+      'pursuit',
       'palms',
       'boast',
       'vortex',
@@ -341,17 +356,23 @@ const effects = (() => {
     });
     return duration * 1000;
   }
-  function remnants(map, { water, charge }) {
+  function remnants(map, { water, charge }, wall = false) {
     // The last shot remembers the marks without requiring a second puzzle.
     stop();
     c.save();
     c.globalCompositeOperation = 'lighter';
     // Project the same floor into the receding space between the benches.
     const landscape = w > h && h <= 520;
-    const project = ([x, y]) => [
-      (landscape ? 0.26 : 0.5) * w + ((x - 180) / 360) * Math.min(w * 0.5, h * 0.31) * (0.64 + y / 280),
-      h * ((landscape ? 0.64 : 0.49) + (y / 230) * 0.16),
-    ];
+    const project = wall
+      ? ([x, y]) => [
+          (landscape ? 0.25 : 0.5) * w + ((x - 180) / 360) * Math.min(w * 0.68, h * 0.46),
+          h * (0.14 + (y / 230) * 0.39),
+        ]
+      : ([x, y]) => [
+          (landscape ? 0.26 : 0.5) * w +
+            ((x - 180) / 360) * Math.min(w * 0.5, h * 0.31) * (0.64 + y / 280),
+          h * ((landscape ? 0.64 : 0.49) + (y / 230) * 0.16),
+        ];
     const trace = (line, color) => {
       c.beginPath();
       for (const p of line) c.lineTo(...project(p));
@@ -384,5 +405,55 @@ const effects = (() => {
     }
     c.restore();
   }
-  return { scene, trail, burst, fusion, wave, remnants };
+  function exchange(branch, counter) {
+    stop();
+    if (reduced.matches) return;
+    const sign = branch === 1 ? -1 : 1;
+    const size = Math.min(w, h);
+    const strands = Array.from({ length: 42 }, (_, i) => [
+      Math.cos(i * 2.39),
+      Math.sin(i * 2.39),
+      0.2 + Math.random() * 0.8,
+    ]);
+    animate(1.38, (t) => {
+      c.globalCompositeOperation = 'lighter';
+      const power = Math.min(1, t * 9, (1.38 - t) * 2);
+      const x = w * (counter ? 0.63 : 0.87),
+        y = h * (counter ? 0.39 : 0.43);
+      // Let the painted lightning carry the main flash. Smaller forks
+      // fall to the side chosen by the player's route through the filter.
+      for (let j = 0; j < 3; j++) {
+        let last = [x, y];
+        const length = 0.16 + j * 0.066;
+        for (let i = 1; i <= 12; i++) {
+          const u = i / 12;
+          const noise = sin(i * 17.31 + j * 4.86 + Math.floor(t * 7)) * size * 0.025;
+          const px = x + size * (u * (j === 1 ? 0.12 : -0.14) + noise / size);
+          const py = y + sign * size * length * u + noise * 0.45;
+          streak(
+            ...last,
+            px - last[0],
+            py - last[1],
+            1.7 - u,
+            counter && j === 0 ? '#ff933c' : '#d7adff',
+            power * (1 - u) * 0.88,
+          );
+          last = [px, py];
+        }
+      }
+      for (const [a, b, v] of strands) {
+        const distance = size * t * v * 0.44;
+        streak(
+          x + a * distance,
+          y + b * distance,
+          7 * a,
+          7 * b,
+          1.8,
+          a > 0 ? '#ffa959' : '#be96ff',
+          power * 0.82,
+        );
+      }
+    });
+  }
+  return { scene, trail, burst, fusion, wave, remnants, exchange };
 })();

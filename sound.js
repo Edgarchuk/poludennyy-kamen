@@ -17,6 +17,9 @@ const soundtrack = (() => {
     solo: [0, 0, 0.12, 0, 0, 0.52],
     prism: [0, 0, 0.17, 0, 0, 0, 0.46],
     quiet: [0, 0, 0.24, 0, 0, 0, 0.24],
+    morning: [0, 0, 0.12, 0, 0, 0, 0, 0.43],
+    counterpoint: [0, 0, 0.1, 0, 0, 0, 0, 0, 0.45],
+    reprise: [0, 0, 0.1, 0.15, 0.16, 0, 0, 0, 0.21],
     question: [0, 0, 0.17, 0.42, 0.25],
   };
   let context,
@@ -65,7 +68,17 @@ const soundtrack = (() => {
     };
     return { gain: gain.gain, source };
   }
-  const tracks = ['saltimbocca', 'undercurrent', 'hearth', 'tide', 'arc', 'flare', 'prism'];
+  const tracks = [
+    'saltimbocca',
+    'undercurrent',
+    'hearth',
+    'tide',
+    'arc',
+    'flare',
+    'prism',
+    'morning',
+    'counterpoint',
+  ];
   function fade(id, i) {
     beds
       .get(id)
@@ -113,7 +126,8 @@ const soundtrack = (() => {
       tracks.forEach((id, i) => {
         if (i !== 3 && i !== 4) mix(id, i);
       });
-      if (scene === 'solo') clip('whoosh');
+      if (scene === 'solo' || scene === 'counterpoint') clip('whoosh');
+      if (scene === 'counterpoint') clip('crackle');
       duet();
     }
   }

@@ -6,6 +6,13 @@ const main = $('main'),
 const key = 'noon:evening:3';
 const second = story.findIndex((beat) => beat[0] === 'adelina');
 const third = story.findIndex((beat) => beat[0] === 'palms');
+const fourth = story.findIndex((beat) => beat[0] === 'sunrise');
+const contents = [
+  [0, 'I · Чужой поток', 'duet'],
+  [second, 'II · Совместимость', 'together'],
+  [third, 'III · Следы', 'threshold'],
+  [fourth, 'IV · На равных', 'standoff'],
+];
 let page = 0,
   shotId = 0;
 try {
@@ -18,8 +25,9 @@ try {
       page = story.indexOf('weave');
   }
 } catch {}
-if (location.hash === '#chapter-2' && (page < second || page >= third)) page = second;
-if (location.hash === '#chapter-3' && page < third) page = third;
+const jump = contents.findIndex((_, i) => location.hash === '#chapter-' + (i + 1));
+if (jump >= 0 && (page < contents[jump][0] || page >= (contents[jump + 1]?.[0] ?? story.length)))
+  page = contents[jump][0];
 if (page > story.indexOf('wave') && page <= story.indexOf('lens') && !traces.restore())
   page = story.indexOf('wave');
 const magicFrames = {
@@ -30,6 +38,8 @@ const magicFrames = {
   density: 'coil',
   wave: 'palms',
   lens: 'braceletbeam',
+  filter: 'sieve',
+  intercept: 'divert',
 };
 const shot = (beat) => (typeof beat === 'string' ? magicFrames[beat] : beat?.[0]);
 const revisedPortraits = new Set([
@@ -50,7 +60,12 @@ const revisedPortraits = new Set([
   'shrugging',
   'whose',
 ]);
-const imagePath = (name) => `art/${name}.webp${revisedPortraits.has(name) ? '?v=loupe-4' : ''}`;
+const newArt = new Set([...story.slice(fourth).map(shot), 'weakpoint']);
+const imagePath = (name) =>
+  'art/' +
+  name +
+  '.webp' +
+  (newArt.has(name) ? '?v=equal-2' : revisedPortraits.has(name) ? '?v=loupe-4' : '');
 function prime(name) {
   const img = new Image();
   img.src = imagePath(name);
@@ -61,6 +76,8 @@ function picture(name, close = false, instant = false) {
     file = imagePath(name),
     prior = scene.lastElementChild;
   if (prior.getAttribute('src') === file) {
+    // A cut can reuse the puzzle background. Drop the lingering camera transform.
+    if (instant) prior.classList.remove('enter');
     prior.classList.toggle('close', close);
     return;
   }
@@ -83,7 +100,7 @@ function picture(name, close = false, instant = false) {
 function show(screen) {
   if (screen !== 'resonance') resonance.stop();
   if (screen !== 'cinema') $('#cinematic-cue').textContent = '';
-  for (const id of ['title', 'read', 'puzzle', 'ending', 'spell', 'resonance', 'traces'])
+  for (const id of ['title', 'read', 'puzzle', 'ending', 'spell', 'resonance', 'traces', 'conduit'])
     $('#' + id).hidden = id !== screen;
   main.className = { title: 'cover', puzzle: 'magic', cinema: 'cinema' }[screen] || '';
   window.scrollTo(0, 0);
@@ -105,18 +122,24 @@ const chapters = [
   ['threshold', 'prism'],
   ['quench', 'quiet'],
   ['empty', 'silence'],
+  ['sunrise', 'morning'],
+  ['smirk', 'silence'],
+  ['hands', 'counterpoint'],
+  ['traceswall', 'reprise'],
+  ['standoff', 'silence'],
 ].map(([frame, id]) => [story.findIndex((b) => shot(b) === frame), id]);
 function render() {
   const beat = story[page];
   if (page === second) soundtrack.blend(0);
+  if (page === fourth) exchange.startOver();
   try {
     localStorage.setItem(key, beat === undefined ? '0' : String(page));
   } catch {}
   if (beat === undefined) {
-    picture('empty');
+    picture('standoff');
     show('ending');
-    effects.scene('empty');
-    soundtrack.set('quiet');
+    effects.scene('standoff');
+    soundtrack.set('morning');
     $('#restart').focus({ preventScroll: true });
     return;
   }
@@ -131,6 +154,13 @@ function render() {
     .find((s) => s !== name);
   if (upcoming) prime(upcoming);
   if (typeof beat === 'string') {
+    if (beat === 'filter' || beat === 'intercept') {
+      show('conduit');
+      effects.scene('');
+      if (beat === 'filter') prime('weakpoint');
+      exchange.begin(beat);
+      return;
+    }
     if (beat === 'wave' || beat === 'lens') {
       show('traces');
       effects.scene('');
@@ -155,8 +185,8 @@ function render() {
   }
   const [, who, line, cue] = beat;
   show('read');
-  if (name === 'empty' && traces.restore())
-    effects.remnants(Embers.project(traces.restore()), traces.echoes());
+  if ((name === 'empty' || name === 'traceswall') && traces.restore())
+    effects.remnants(Embers.project(traces.restore()), traces.echoes(), name === 'traceswall');
   else effects.scene(name);
   if (cue) soundtrack.hit(cue);
   const parts = line.split('\n');
@@ -170,21 +200,32 @@ function render() {
   if (document.activeElement !== read) read.focus({ preventScroll: true });
   if (!reduced.matches) $('#passage').animate([{ opacity: 0.18 }, { opacity: 1 }], { duration: 245 });
 }
+const menu = $('#chapter-links');
+const contentsButton = $('#contents');
+function openMenu(open) {
+  menu.hidden = !open;
+  contentsButton.setAttribute('aria-expanded', String(open));
+  contentsButton.textContent = open ? 'Закрыть' : 'Оглавление';
+  $('#title').classList.toggle('expanded', open);
+}
+contentsButton.onclick = () => openMenu(menu.hidden);
+contents.forEach(([index, title]) => {
+  const item = document.createElement('button');
+  item.textContent = title;
+  item.onclick = () => {
+    page = index;
+    start.click();
+  };
+  menu.append(item);
+});
 function cover() {
-  const chapterThree = page >= third,
-    chapterTwo = page >= second && !chapterThree;
-  const art = chapterThree ? 'threshold' : chapterTwo ? 'together' : 'duet';
+  const [index, title, art] = contents.findLast(([i]) => page >= i);
   picture(art);
   show('title');
   effects.scene(art);
-  $('#chapter-name').textContent = chapterThree
-    ? 'Глава III · Следы'
-    : chapterTwo
-      ? 'Глава II · Совместимость'
-      : 'Первый вечер';
-  $('#chapter-jump').textContent = page >= second ? 'С начала книги' : 'II · Совместимость';
-  $('#last-jump').textContent = chapterThree ? 'II · Совместимость' : 'III · Следы';
-  start.textContent = page && page !== second && page !== third ? 'Продолжить' : 'Начать';
+  openMenu(false);
+  $('#chapter-name').textContent = 'Глава ' + title;
+  start.textContent = page === index ? 'Начать' : 'Продолжить';
 }
 function practice(n) {
   show('puzzle');
@@ -193,16 +234,8 @@ function practice(n) {
   load(n);
   $('#task').focus({ preventScroll: true });
 }
-$('#chapter-jump').onclick = () => {
-  page = page >= second ? 0 : second;
-  start.click();
-};
-$('#last-jump').onclick = () => {
-  page = page >= third ? second : third;
-  start.click();
-};
 start.onclick = () => {
-  if (['#chapter-2', '#chapter-3'].includes(location.hash))
+  if (/^#chapter-[1-4]$/.test(location.hash))
     history.replaceState(null, '', location.pathname + location.search);
   soundtrack.unlock();
   render();

@@ -1,0 +1,155 @@
+/* Keep both profiles and the fault near the right edge in the frame. */
+@media (max-aspect-ratio: 2/3) {
+  main.cinema #scene img[src*='/weakpoint.webp'],
+  main.cinema #scene img[src*='/divert.webp'] {
+    height: min(100%, 146cqi);
+    top: 46%;
+    translate: 0 -50%;
+    object-position: 65% 48%;
+    mask-image: linear-gradient(transparent, black 16% 82%, transparent);
+  }
+  #scene
+    img:is(
+      [src*='/duel.webp'],
+      [src*='/hands.webp'],
+      [src*='/goon.webp'],
+      [src*='/smirk.webp'],
+      [src*='/excuse.webp'],
+      [src*='/nearby.webp'],
+      [src*='/sunrise.webp']
+    ) {
+    height: min(82%, 146cqi);
+  }
+}
+/* Keep the flame in Amir's palm visible above the final retort. */
+@media (orientation: portrait) {
+  #scene img[src*='/refused.webp'] {
+    height: min(68%, 135cqi);
+    object-position: center 36%;
+    mask-image: linear-gradient(black 80%, transparent);
+  }
+  #scene:has(img:last-child[src*='/refused.webp'])::after {
+    background: linear-gradient(transparent 52%, var(--night) 69%);
+  }
+  main:has(#scene img:last-child[src*='/refused.webp']) #read {
+    background: linear-gradient(transparent 50%, #090f18f5 65%);
+  }
+}
+#contents {
+  display: block;
+  margin: 8px auto 0;
+  color: var(--gold);
+  font:
+    1.04rem Georgia,
+    serif;
+  padding-inline: 24px;
+}
+#title.expanded :is(h1, .seal, #chapter-name, #start) {
+  display: none;
+}
+#title.expanded {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(transparent, #070f19de 32%, var(--night));
+  padding-top: 60px;
+}
+#title.expanded #contents {
+  order: 2;
+}
+#title #chapter-links {
+  display: grid;
+  gap: 4px;
+  justify-content: stretch;
+  max-width: 320px;
+  width: 100%;
+  margin: auto;
+}
+#title #chapter-links button {
+  font:
+    1.25rem Georgia,
+    serif;
+  color: var(--ivory);
+  text-align: left;
+  padding-inline: 16px;
+  border-bottom: 1px solid #ffd79a40;
+}
+#conduit {
+  padding: 0 12px var(--pad);
+  background: linear-gradient(transparent, #08101bf0 48%, var(--night) 86%);
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#matrix {
+  position: relative;
+  width: min(100%, 48dvh, 385px);
+  aspect-ratio: 1;
+  margin: auto;
+  isolation: isolate;
+}
+#channels {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+#elbows {
+  position: absolute;
+  inset: 14%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+#elbows button {
+  border-radius: 50%;
+  min-width: 0;
+  min-height: 0;
+  outline-offset: -2px;
+}
+#elbows button:active {
+  background: #fff8bb26;
+}
+#route-title {
+  margin: 4px 0 7px;
+  color: #dfbaff;
+}
+#route-note {
+  max-width: 24em;
+  min-height: 4.15em;
+  margin: auto;
+  font:
+    clamp(1.05rem, 4.7cqi, 1.3rem) / 1.35 Georgia,
+    serif;
+  text-wrap: balance;
+}
+#route-help {
+  color: var(--gold);
+  font-size: 0.95rem;
+  padding-inline: 16px;
+}
+.lit-stream {
+  filter: drop-shadow(0 0 4px #ffae5d75);
+}
+@media (max-height: 660px) {
+  #conduit {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #conduit {
+    display: grid;
+    grid-template-columns: 54% 1fr;
+    gap: 8px;
+    align-items: center;
+    padding: 56px 26px 8px;
+    background: linear-gradient(90deg, #090f1855, var(--night) 70%);
+  }
+  #matrix {
+    width: min(100%, 79dvh);
+  }
+  #title.expanded {
+    padding-block: 36px 8px;
+  }
+}

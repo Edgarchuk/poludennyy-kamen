@@ -4,10 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b121b" />
-    <title>Полуденный камень • Первый вечер</title>
+    <title>Полуденный камень</title>
     <link rel="stylesheet" href="novel.css?v=loupe-4" />
     <link rel="stylesheet" href="resonance.css?v=traces-1" />
     <link rel="stylesheet" href="traces.css?v=loupe-4" />
+    <link rel="stylesheet" href="conduit.css?v=equal-3" />
     <link rel="preload" as="image" href="art/duet.webp" />
   </head>
   <body>
@@ -38,10 +39,8 @@
         </h1>
         <p class="small" id="chapter-name">Первый вечер</p>
         <button id="start" class="primary">Начать</button>
-        <div id="chapter-links">
-          <button id="chapter-jump">II · Совместимость</button>
-          <button id="last-jump">III · Следы</button>
-        </div>
+        <button id="contents" aria-expanded="false" aria-controls="chapter-links">Оглавление</button>
+        <div id="chapter-links" hidden></div>
       </section>
       <button id="read" hidden>
         <span id="passage" aria-live="polite" aria-atomic="true">
@@ -92,6 +91,17 @@
           <p class="small" id="caster"></p>
           <p id="intent" role="status" aria-atomic="true"></p>
           <button id="guide-trace"></button>
+        </div>
+      </section>
+      <section id="conduit" hidden>
+        <div id="matrix" role="group" aria-label="Руны проводимости" aria-describedby="route-note">
+          <svg id="channels" viewBox="0 0 300 300" aria-hidden="true"></svg>
+          <div id="elbows"></div>
+        </div>
+        <div id="route-info">
+          <p id="route-title" class="small"></p>
+          <p id="route-note" role="status" aria-atomic="true"></p>
+          <button id="route-help">Подсказка</button>
         </div>
       </section>
       <section id="puzzle" hidden>
@@ -154,23 +164,25 @@
         </nav>
       </section>
       <section id="ending" hidden>
-        <p class="small">Конец третьей главы</p>
-        <h2>Следы</h2>
+        <p class="small">Конец четвёртой главы</p>
+        <h2>На равных</h2>
         <button id="restart" class="primary">Сыграть заново</button>
         <button id="training">Практикум рун</button>
       </section>
       <noscript>Для чтения включи JavaScript.</noscript>
     </main>
     <script src="runes.js?v=traces-1"></script>
-    <script src="sound.js?v=traces-1"></script>
-    <script src="story.js?v=loupe-4"></script>
-    <script src="effects.js?v=traces-1"></script>
+    <script src="sound.js?v=equal-2"></script>
+    <script src="story.js?v=equal-2"></script>
+    <script src="effects.js?v=equal-2"></script>
     <script src="thread-path.js?v=traces-1"></script>
     <script src="spell.js?v=traces-1"></script>
     <script src="embers.js?v=traces-1"></script>
     <script src="loupe.js?v=loupe-4"></script>
     <script src="traces.js?v=loupe-4"></script>
     <script src="resonance.js?v=traces-1"></script>
-    <script src="novel.js?v=loupe-4"></script>
+    <script src="conduit.js?v=equal-2"></script>
+    <script src="exchange.js?v=equal-2"></script>
+    <script src="novel.js?v=equal-3"></script>
   </body>
 </html>
