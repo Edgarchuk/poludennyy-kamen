@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#091220" />
+    <title>Первая связка · Полуденный камень</title>
+    <link rel="stylesheet" href="ink.css?v=story-1" />
+    <script defer src="rules.js?v=story-4"></script>
+    <script defer src="play.js?v=story-3"></script>
+  </head>
+  <body>
+    <main>
+      <article>
+        <header>
+          <div class="chapter">
+            <span id="chapter"></span>
+            <button id="sound" aria-label="Звук" aria-pressed="false">Звук</button>
+          </div>
+          <img id="scene-art" alt="" hidden />
+          <h1 tabindex="-1"></h1>
+          <p id="task"></p>
+        </header>
+        <div
+          id="board"
+          role="group"
+          aria-label="Руносвязка. Проводи линии между знаками или касайся их попарно."
+        >
+          <svg viewBox="0 0 360 380" fill="none" aria-hidden="true">
+            <defs>
+              <radialGradient id="halo">
+                <stop stop-color="#ffaf43" stop-opacity=".6" />
+                <stop offset="1" stop-color="#f98123" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="ember">
+                <stop stop-color="#fffbe7" />
+                <stop offset=".4" stop-color="#ffdc71" />
+                <stop offset="1" stop-color="#f77619" />
+              </radialGradient>
+              <pattern id="dust" width="83" height="58" patternUnits="userSpaceOnUse">
+                <circle cx="21" cy="3" r=".65" fill="#d3e2ed" />
+                <circle cx="68" cy="36" r="1" fill="#e6b370" />
+                <path d="M9 49h4m-2 -2v4" stroke="#e8b378" stroke-width=".6" />
+              </pattern>
+              <marker
+                id="arrow"
+                orient="auto"
+                markerWidth="10"
+                markerHeight="10"
+                viewBox="0 0 10 10"
+                refX="5"
+                refY="5"
+              >
+                <path d="M1 1L8 5L1 9L3 5Z" fill="#ffe3a2" />
+              </marker>
+            </defs>
+
+            <g stroke="#dfb56d" opacity=".26" stroke-width=".8" transform="translate(180 200)">
+              <circle r="149" />
+              <circle r="143" stroke-dasharray="1 6" stroke-width="3" />
+              <circle r="86" />
+              <path d="M0 -149L149 0 0 149 -149 0Z M-149 0H149 M0 -149V149" />
+            </g>
+            <path fill="url(#dust)" opacity=".55" d="M0 0H360V380H0Z" />
+            <g id="edges"></g>
+            <path id="draft" stroke="#b5ffe5" stroke-width="2.5" stroke-dasharray="6 4" />
+            <g id="pulses"></g>
+          </svg>
+          <span id="swap" hidden>
+            ⇄
+            <small>или наоборот</small>
+          </span>
+        </div>
+        <footer>
+          <p id="basis" hidden>Капля — вода у основания столба.</p>
+          <p id="feedback" role="status" aria-atomic="true"></p>
+          <nav aria-label="Управление связкой">
+            <button id="undo" aria-label="Отменить ход" title="Убрать последнюю линию">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 4L3 10L9 16M3 10H15A6 6 0 0 1 15 22H11" />
+              </svg>
+            </button>
+            <button id="help">Руны</button>
+            <button id="cast">Пустить эфир</button>
+          </nav>
+          <button id="back" hidden>К фонарям</button>
+        </footer>
+      </article>
+      <dialog aria-labelledby="how">
+        <h2 id="how">Как плести</h2>
+        <p>
+          Проведи от одного знака к другому или коснись их по очереди. Зелёная обводка подсказывает,
+          откуда можно продолжить. Стрелка показывает, куда пойдёт эфир.
+        </p>
+        <div id="dictionary"></div>
+        <p>
+          Новая линия заменит старую на одиночном входе или выходе. Повтори соединение, чтобы убрать его.
+          Отпусти палец на знаке или круто поверни через него. Прямая линия может пройти под руной. Чтобы
+          развернуть поток, проведи обратно.
+        </p>
+        <form method="dialog"><button>К рисунку</button></form>
+      </dialog>
+      <noscript>Для запуска заклинаний включи JavaScript.</noscript>
+    </main>
+  </body>
+</html>

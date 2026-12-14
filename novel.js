@@ -15,18 +15,13 @@ const contents = [
   [fourth, 'IV · На равных', 'standoff'],
   [fifth, 'V · Алхимический разбор', 'unpick'],
 ];
-let page = 0,
+const storage = {
+  getItem: (id) => localStorage.getItem(id),
+  setItem: (id, value) => localStorage.setItem(id, value),
+};
+const storyLoom = StoryLoom.restore(storage, key, story);
+let page = storyLoom.page,
   shotId = 0;
-try {
-  const saved = Number(localStorage.getItem(key));
-  if (Number.isInteger(saved) && saved > 0 && saved < story.length) {
-    page = saved;
-    if (page > story.indexOf('water') && page < second && !recall('water'))
-      page = story.indexOf('water');
-    else if (page > story.indexOf('weave') && page <= story.indexOf('return') && !recall('weave'))
-      page = story.indexOf('weave');
-  }
-} catch {}
 const jump = contents.findIndex((_, i) => location.hash === '#chapter-' + (i + 1));
 if (jump >= 0 && (page < contents[jump][0] || page >= (contents[jump + 1]?.[0] ?? story.length)))
   page = contents[jump][0];
@@ -34,10 +29,11 @@ if (page > story.indexOf('wave') && page <= story.indexOf('lens') && !traces.res
   page = story.indexOf('wave');
 const magicFrames = {
   water: 'amina',
-  weave: 'helix',
+  'pillar-loom': 'amina',
+  weave: 'snap',
   return: 'core',
-  pulse: 'together',
-  density: 'coil',
+  pulse: 'charge',
+  density: 'together',
   wave: 'palms',
   lens: 'braceletbeam',
   filter: 'sieve',
@@ -94,56 +90,79 @@ const framed = new Set([
   'scrutiny',
   'influence',
 ]);
-function picture(name, close = false, instant = false) {
+function picture(name, close = false, instant = false, focus = '') {
   const id = ++shotId,
     file = imagePath(name),
     prior = scene.lastElementChild;
-  if (prior.getAttribute('src') === file) {
+  const sameArt = (prior.querySelector('img') ?? prior).getAttribute('src') === file;
+  if (sameArt && Boolean(prior.dataset.focus) === Boolean(focus)) {
     // A cut can reuse the puzzle background. Drop the lingering camera transform.
     if (instant) prior.classList.remove('enter');
     prior.classList.toggle('close', close);
+    if (focus) prior.dataset.focus = focus;
     return;
   }
   const img = prime(name);
   img.alt = '';
+  let cut = img;
+  if (focus) {
+    // Move the clean water insert and the original shot as one camera layer.
+    cut = document.createElement('div');
+    cut.className = 'helix-shot';
+    cut.dataset.focus = focus;
+    cut.append(img);
+  }
   img.classList.toggle('framed', framed.has(name));
-  img.classList.toggle('close', close);
+  cut.classList.toggle('close', close);
   function put() {
     if (id !== shotId) return;
+    if (main.classList.contains('cinema')) {
+      const cue = {
+        burst: 'Столб вспыхнул белым паром.',
+        coil: 'Между ладонями — вода и разряд.',
+        bridge: 'Молния пробежала по воде спиралью.',
+      }[name];
+      if (cue) $('#cinematic-cue').textContent = cue;
+    }
     if (instant || reduced.matches) {
-      scene.replaceChildren(img);
+      scene.replaceChildren(cut);
       return;
     }
-    img.classList.add('enter');
-    scene.replaceChildren(prior, img);
+    cut.classList.add('enter');
+    scene.replaceChildren(prior, cut);
     if (alchemyArt.has(name))
       prior.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' });
     setTimeout(() => prior.remove(), 440);
   }
-  if (img.complete && img.naturalWidth) put();
-  else img.onload = put;
+  if (img.complete && img.naturalWidth) return put();
+  return new Promise((resolve) => {
+    img.onload = () => {
+      put();
+      resolve();
+    };
+    img.onerror = () => resolve();
+  });
 }
 function show(screen) {
-  if (screen !== 'resonance') resonance.stop();
+  if (screen !== 'loom') pendingLoom = null;
   if (screen !== 'cinema') $('#cinematic-cue').textContent = '';
   for (const id of [
     'title',
     'read',
     'puzzle',
     'ending',
-    'spell',
-    'resonance',
+    'loom',
     'traces',
     'conduit',
     'assay',
   ])
     $('#' + id).hidden = id !== screen;
-  main.className = { title: 'cover', puzzle: 'magic', cinema: 'cinema' }[screen] || '';
+  main.className = { title: 'cover', puzzle: 'magic', cinema: 'cinema', loom: 'loom-screen' }[screen] || '';
   window.scrollTo(0, 0);
 }
 const chapters = [
   ['string', 'argument'],
-  ['pillar', 'duel'],
+  [story.indexOf('pillar-loom') - 1, 'duel'],
   ['core', 'silence'],
   ['floor', 'aftermath'],
   ['adelina', 'arrival'],
@@ -168,15 +187,87 @@ const chapters = [
   ['airflow', 'assay'],
   ['daydoor', 'undertone'],
   ['hotwall', 'silence'],
-].map(([frame, id]) => [story.findIndex((b) => shot(b) === frame), id]);
+].map(([frame, id]) => [
+  typeof frame === 'number' ? frame : story.findIndex((b) => Array.isArray(b) && b[0] === frame),
+  id,
+]);
+const burstBeat = story.findIndex((beat) => beat[4] === 'i-43-fire');
+
+// One lazily created document, also used by the optional workshop. It never
+// enters standalone mode, so it neither opens the lab slot nor owns audio.
+const loom = $('#loom');
+const loading = $('#loom-loading');
+const retry = $('#loom-retry');
+const back = $('#loom-back');
+let frame, pendingLoom;
+function attachLoom() {
+  if (!pendingLoom || loom.hidden) return;
+  let player;
+  try { player = frame?.contentWindow?.LoomPlayer; } catch {}
+  if (!player) {
+    loading.textContent = 'Не удалось открыть конструктор.';
+    retry.hidden = false;
+    return;
+  }
+  const { data, options } = pendingLoom;
+  frame.hidden = false;
+  loading.textContent = '';
+  retry.hidden = back.hidden = true;
+  player.mount(data, options);
+}
+function loadLoom() {
+  frame?.remove();
+  const child = document.createElement('iframe');
+  child.title = 'Рунная связка';
+  child.hidden = true;
+  child.addEventListener('load', () => {
+    if (frame === child) attachLoom();
+  }, { once: true });
+  child.src = 'loom/?embed&v=story-5';
+  frame = child;
+  loom.append(child);
+}
+function openLoom(data, options) {
+  show('loom');
+  effects.scene('');
+  pendingLoom = { data, options: { ...options, onSound: (cue) => soundtrack.hit(cue, 0.35) } };
+  loading.textContent = 'Загрузка конструктора…';
+  retry.hidden = true;
+  back.hidden = !options.onExit;
+  if (frame) attachLoom();
+  else loadLoom();
+}
+retry.onclick = () => {
+  loading.textContent = 'Загрузка конструктора…';
+  retry.hidden = true;
+  loadLoom();
+};
+back.onclick = () => pendingLoom?.options.onExit?.();
+
+async function leaveLoom(index, edges) {
+  const at = page;
+  if (loom.hidden || story[at] !== StoryLoom.beats[index]) return;
+  if (!storyLoom.accept(index, edges)) return;
+  if (index === 5) {
+    show('cinema');
+    await picture('coil', false, true);
+    effects.scene('coil');
+    await new Promise((resolve) => setTimeout(resolve, reduced.matches ? 600 : 420));
+    await picture('bridge', false, true);
+    effects.fusion();
+    await new Promise((resolve) => setTimeout(resolve, reduced.matches ? 850 : 2550));
+  }
+  if (page !== at) return;
+  if (index === 4) soundtrack.blend(1);
+  page++;
+  render();
+}
 function render() {
   const beat = story[page];
   if (page === second) soundtrack.blend(0);
   if (page === fourth) exchange.startOver();
   if (page === fifth) assay.reset();
-  try {
-    localStorage.setItem(key, beat === undefined ? '0' : String(page));
-  } catch {}
+  storyLoom.persist(beat === undefined ? 0 : page);
   if (beat === undefined) {
     picture('hotwall');
     show('ending');
@@ -189,12 +280,17 @@ function render() {
     previous = shot(story[page - 1]);
   const music = chapters.reduce((mix, [from, id]) => (page >= from ? id : mix), 'evening');
   soundtrack.set(music);
-  picture(name, name === previous);
+  const focus = name === 'helix'
+    ? storyLoom.path(2, 'end0', 'fire') ? 'base' : storyLoom.path(2, 'end1', 'fire') ? 'crest' : ''
+    : '';
+  // Cut directly to the aftermath; don't leave the burst underneath the reading frame.
+  picture(name, name === previous, page === burstBeat + 1, focus);
   const upcoming = story
     .slice(page + 1, page + 4)
     .map(shot)
     .find((s) => s !== name);
   if (upcoming) prime(upcoming);
+  if (beat === 'weave') prime('charge'); // Clean water insert for either end of the helix.
   if (typeof beat === 'string') {
     if (beat === 'separate' || beat === 'diffuse' || beat === 'reveal') {
       show('assay');
@@ -215,34 +311,39 @@ function render() {
       traces.begin(beat);
       return;
     }
-    if (beat === 'pulse' || beat === 'density') {
-      show('resonance');
-      effects.scene('');
-      if (beat === 'density') prime('bridge');
-      resonance.begin(beat);
+    const index = StoryLoom.beats.indexOf(beat);
+    if (index >= 0) {
+      if (beat === 'return') prime('burst');
+      if (beat === 'density') {
+        prime('coil');
+        prime('bridge');
+      }
+      if (beat === 'pulse') soundtrack.blend(0);
+      openLoom(storyLoom.enter(index), {
+        story: true,
+        onChange(edges) {
+          storyLoom.saveDraft(index, edges);
+          storyLoom.persist(page);
+        },
+        onAdvance: (edges) => leaveLoom(index, edges),
+      });
       return;
     }
-    if (beat === 'return') {
-      prime('burst');
-      prime('steam');
-    }
-    show('spell');
-    effects.scene(name);
-    weaveScene(beat);
-    return;
   }
+  if (page === burstBeat) prime('burst');
   const [, who, line, cue] = beat;
   show('read');
   if ((name === 'empty' || name === 'traceswall' || name === 'hotwall') && traces.restore())
     effects.remnants(Embers.project(traces.restore()), traces.echoes(), name !== 'empty');
   else effects.scene(name);
   if (cue) soundtrack.hit(cue);
-  const parts = line.split('\n');
-  const action = parts.length === 2 ? parts[0] : '';
+  const [first, speech, after] = line.split('\n');
+  const action = speech === undefined ? '' : first;
   $('#action').textContent = action;
+  $('#after-action').textContent = after ?? '';
   $('#who').textContent = action ? '' : who;
   $('#who').className = 'small ' + ({ Амина: 'water', Лиза: 'water', Аделина: 'visitor' }[who] || '');
-  $('#line').textContent = parts.at(-1);
+  $('#line').textContent = speech ?? first;
   read.classList.toggle('dense', line.length > 112);
   read.setAttribute('aria-label', (who && !action ? who + '. ' : '') + line + ' Далее');
   if (document.activeElement !== read) read.focus({ preventScroll: true });
@@ -257,10 +358,11 @@ function openMenu(open) {
   $('#title').classList.toggle('expanded', open);
 }
 contentsButton.onclick = () => openMenu(menu.hidden);
-contents.forEach(([index, title]) => {
+contents.forEach(([index, title], chapter) => {
   const item = document.createElement('button');
   item.textContent = title;
   item.onclick = () => {
+    storyLoom.startChapter(chapter);
     page = index;
     start.click();
   };
@@ -283,12 +385,21 @@ function practice(n) {
   $('#task').focus({ preventScroll: true });
 }
 start.onclick = () => {
+  if (page === 0) storyLoom.startChapter(0);
   if (/^#chapter-[1-5]$/.test(location.hash))
     history.replaceState(null, '', location.pathname + location.search);
   soundtrack.unlock();
   render();
 };
-read.onclick = () => {
+read.onclick = async () => {
+  if (read.hidden) return;
+  if (page === burstBeat) {
+    const end = 'end' + storyLoom.enter(3).level.grip;
+    const fit = (path) => path?.map(([x, y]) => [x, y * 230 / 380]);
+    const water = fit(storyLoom.path(3, end, 'water'));
+    const fire = fit(storyLoom.path(3, end, 'fire'));
+    await effects.burst(water && fire ? ThreadPath.impact(water, fire) : { power: 1, drift: 0 });
+  }
   page++;
   render();
 };
@@ -298,9 +409,25 @@ cast.onclick = () => {
     else render();
   }
 };
+const workshop = $('#workshop');
+const workshopAvailable = () => mode === 'won' && level === lessons.length - 1;
+new MutationObserver(() => { workshop.hidden = !workshopAvailable(); })
+  .observe(cast, { attributes: true, attributeFilter: ['hidden'] });
+workshop.onclick = () => {
+  if (!workshopAvailable()) return;
+  openLoom({ level: Loom.scene(6, 0, Loom.randomVariant()), edges: [] }, {
+    story: false,
+    onExit() {
+      show('puzzle');
+      workshop.focus({ preventScroll: true });
+    },
+  });
+};
 $('#training').onclick = () => practice(0);
 $('#restart').onclick = () => {
+  storyLoom.startChapter(0);
   page = 0;
+  storyLoom.persist(page);
   soundtrack.set('evening');
   cover();
   start.focus({ preventScroll: true });

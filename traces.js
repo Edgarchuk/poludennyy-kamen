@@ -478,17 +478,22 @@ const traces = (() => {
     paint();
   };
   function echoes() {
-    const path = recall('water') || [
+    const loom = storyLoom.echoes();
+    const project = ([x, y]) => [x * 0.88 + 20, y * 0.52 + 39];
+    const fromLoom = ([x, y]) => project([x, y * 230 / 380]);
+    const legacy = StoryLoom.read(storage, key + ':water');
+    const path = ThreadPath.usable(legacy) ? legacy : [
       [38, 45],
       [116, 107],
       [233, 53],
       [305, 94],
     ];
-    const water = ThreadPath.sample(path, 61).map(([x, y]) => [x * 0.88 + 20, y * 0.52 + 39]);
-    let offsets;
-    try {
-      offsets = JSON.parse(localStorage.getItem(key + ':pulse'));
-    } catch {}
+    const water = loom.water
+      ? ThreadPath.sample(loom.water, 61).map(fromLoom)
+      : ThreadPath.sample(path, 61).map(project);
+    if (loom.charge)
+      return { water, charge: ThreadPath.sample(loom.charge, 4).slice(1).map(fromLoom) };
+    const offsets = StoryLoom.read(storage, key + ':pulse');
     const charge = [20, 40, 60].map((n, i) => {
       const offset = offsets?.[i];
       const lag = Number.isFinite(offset) ? Math.max(-1, Math.min(1, offset)) : 0;

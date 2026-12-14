@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b121b" />
     <title>Полуденный камень</title>
-    <link rel="stylesheet" href="novel.css?v=loupe-4" />
-    <link rel="stylesheet" href="resonance.css?v=traces-1" />
+    <link rel="stylesheet" href="novel.css?v=loom-3" />
     <link rel="stylesheet" href="traces.css?v=loupe-4" />
     <link rel="stylesheet" href="conduit.css?v=equal-3" />
     <link rel="stylesheet" href="assay.css?v=assay-4" />
@@ -48,41 +47,14 @@
           <span id="who" class="small"></span>
           <span id="action"></span>
           <span id="line"></span>
+          <span id="after-action"></span>
           <span id="next-arrow" aria-hidden="true">⌄</span>
         </span>
       </button>
-      <section id="spell" hidden>
-        <button id="weave" aria-label="Нарисовать поток огня">
-          <svg viewBox="0 0 360 230" aria-hidden="true">
-            <path id="guide" />
-            <path id="thread" />
-            <path id="trace" />
-            <g id="ends">
-              <circle r="10" />
-              <circle r="10" />
-            </g>
-            <circle id="tip" r="5" />
-            <path id="miss" d="M-6 -6 L6 6 M6 -6 L-6 6" />
-            <circle id="cursor" r="9" />
-          </svg>
-        </button>
-        <p id="gesture" role="status" aria-atomic="true"></p>
-        <button id="finish-thread" hidden>Готово</button>
-      </section>
-      <section id="resonance" hidden>
-        <button id="pulse" aria-describedby="direction">
-          <canvas width="720" height="380" aria-hidden="true"></canvas>
-        </button>
-        <div id="density" role="group" aria-label="Плотность воды" aria-describedby="direction" hidden>
-          <button aria-label="Левый виток"></button>
-          <button aria-label="Средний виток"></button>
-          <button aria-label="Правый виток"></button>
-        </div>
-        <div id="instruction">
-          <p id="sorcerer" class="small"></p>
-          <p id="direction" role="status" aria-atomic="true"></p>
-          <button id="assist"></button>
-        </div>
+      <section id="loom" aria-label="Конструктор рун" hidden>
+        <p id="loom-loading" role="status"></p>
+        <button id="loom-retry" hidden>Загрузить ещё раз</button>
+        <button id="loom-back" hidden>К фонарям</button>
       </section>
       <section id="traces" hidden>
         <button id="field" aria-describedby="intent">
@@ -174,6 +146,7 @@
           <button id="help">Подсказка</button>
           <button id="cast" class="primary" hidden>Дальше</button>
         </nav>
+        <button id="workshop" hidden>Мастерская · Три ветви</button>
       </section>
       <section id="ending" hidden>
         <p class="small">Конец пятой главы</p>
@@ -185,18 +158,18 @@
     </main>
     <script src="runes.js?v=traces-1"></script>
     <script src="sound.js?v=assay-4"></script>
-    <script src="story.js?v=assay-4"></script>
-    <script src="effects.js?v=assay-4"></script>
+    <script src="story.js?v=loom-2"></script>
+    <script src="effects.js?v=loom-3"></script>
     <script src="thread-path.js?v=traces-1"></script>
-    <script src="spell.js?v=traces-1"></script>
+    <script src="loom/rules.js?v=story-4"></script>
+    <script src="story-loom.js?v=loom-5"></script>
     <script src="embers.js?v=traces-1"></script>
     <script src="loupe.js?v=loupe-4"></script>
-    <script src="traces.js?v=loupe-4"></script>
-    <script src="resonance.js?v=traces-1"></script>
+    <script src="traces.js?v=loom-1"></script>
     <script src="conduit.js?v=equal-2"></script>
     <script src="exchange.js?v=assay-4"></script>
     <script src="alchemy.js?v=assay-4"></script>
     <script src="assay.js?v=assay-4"></script>
-    <script src="novel.js?v=assay-4"></script>
+    <script src="novel.js?v=loom-5"></script>
   </body>
 </html>

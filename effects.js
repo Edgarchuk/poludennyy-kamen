@@ -162,7 +162,7 @@ const effects = (() => {
     stop();
     show('cinema');
     if (reduced.matches) {
-      picture('burst', false, true);
+      await picture('burst', false, true);
       soundtrack.hit('steam', 0.74);
       await new Promise((r) => setTimeout(r, 850));
       return;
@@ -275,6 +275,13 @@ const effects = (() => {
     soundtrack.hit('glass', 0.48, 0.85);
     if (reduced.matches) return;
     const scale = Math.min(w, h * 0.8);
+    // The cinema can letterbox the bridge on tall phones. Use the painted
+    // frame to keep the overlay clear of the floor there as well.
+    const art = $('#scene').lastElementChild.getBoundingClientRect();
+    const floor = Math.min(0.88 * h, art.top - canvas.getBoundingClientRect().top + 0.88 * art.height);
+    const fade = c.createLinearGradient(0, floor - 0.17 * h, 0, floor - 0.02 * h);
+    fade.addColorStop(0, '#fff');
+    fade.addColorStop(1, '#fff0');
     const seeds = Array.from({ length: 86 }, () => [Math.random(), Math.random() - 0.5, Math.random()]);
     animate(2.5, (t) => {
       c.globalCompositeOperation = 'lighter';
@@ -317,6 +324,10 @@ const effects = (() => {
           glow * (0.36 + 0.32 * sin(4 * t + 12 * a)),
         );
       }
+      c.globalCompositeOperation = 'destination-in';
+      c.globalAlpha = 1;
+      c.fillStyle = fade;
+      c.fillRect(0, 0, w, h);
     });
   }
   function wave(map) {

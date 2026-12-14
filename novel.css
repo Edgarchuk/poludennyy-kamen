@@ -215,13 +215,20 @@ h1 i {
 #who {
   margin: 0 0 12px;
 }
-#action:not(:empty) {
+#action:not(:empty),
+#after-action:not(:empty) {
   display: block;
   font:
     italic clamp(1.05rem, 4.6cqi, 1.35rem) / 1.32 Georgia,
     serif;
   color: #efd9b7;
   margin-bottom: 10px;
+}
+#after-action:not(:empty) {
+  margin: 8px 0 0;
+}
+#passage:has(#after-action:not(:empty)) #line {
+  min-height: 0;
 }
 #who:empty {
   display: none;
@@ -264,72 +271,136 @@ h1 i {
   pointer-events: none;
   z-index: 1;
 }
+/* Keep the full gesture in frame in a tall reading pane, including on desktop. */
+@container (max-width: 64dvh) {
+  #scene img:is([src*='/amina.webp'], [src*='/pillar.webp'], [src*='/reply.webp'], [src*='/steam.webp']) {
+    height: min(82%, 135cqw);
+    object-fit: contain;
+    object-position: center top;
+    mask-image: linear-gradient(black 92%, transparent);
+  }
+  #scene img.close:is([src*='/amina.webp'], [src*='/pillar.webp'], [src*='/reply.webp'], [src*='/steam.webp']) {
+    transform: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #scene img.enter:is([src*='/amina.webp'], [src*='/pillar.webp'], [src*='/reply.webp'], [src*='/steam.webp']) {
+      animation: appear 0.38s ease-out;
+    }
+  }
+}
+/* §71: frame the face above the collar, not the cloak she just took off. */
+#scene img[src*='/knowing.webp'] {
+  --portrait-width: min(max(100cqw, 75dvh), 150cqw, 96dvh);
+  inset: 0 auto auto calc((100% - var(--portrait-width)) / 2);
+  width: var(--portrait-width);
+  height: auto;
+  clip-path: inset(0 0 36%);
+  mask-image: linear-gradient(black 56%, transparent 64%);
+}
+#scene .helix-shot {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(112%, 67dvh);
+  aspect-ratio: 866 / 1168;
+  transform: translate(-50%, var(--helix-shift, 0%));
+  transform-origin: center var(--helix-focus);
+  mask-image: linear-gradient(black 80%, transparent);
+}
+#scene .helix-shot img {
+  width: 100%;
+  height: 100%;
+  mask-image: none;
+}
+/* The lower, hand-free crop of charge is clean water. Blend it into
+   the end of the original column that was not wrapped in flame. */
+@supports (mask-composite: intersect) {
+  #scene .helix-shot::after {
+    content: '';
+    position: absolute;
+    inset: var(--water-top, 0) 0 var(--water-bottom, 0);
+    background: url('art/charge.webp') no-repeat 98% bottom / 178.57% 500%;
+    mask-image: linear-gradient(to right, transparent 7%, black 22% 81%, transparent 94%),
+      linear-gradient(var(--water-fade), black 76%, transparent);
+    mask-composite: intersect;
+  }
+}
+#scene .helix-shot[data-focus='base'] {
+  --helix-focus: 68%;
+  --helix-shift: -8%;
+  --water-bottom: 48%;
+  --water-fade: to bottom;
+}
+#scene .helix-shot[data-focus='crest'] {
+  --helix-focus: 23%;
+  --water-top: 37%;
+  --water-fade: to top;
+}
+main.cinema {
+  overflow: clip;
+}
 main.cinema #scene img {
   height: 100%;
   mask-image: none;
   -webkit-mask-image: none;
   object-position: center;
 }
-/* Keep the two profiles in view on tall phones during the steam cut. */
-@media (max-aspect-ratio: 3/4) {
-  main.cinema #scene img[src*='/burst.webp'] {
-    object-fit: contain;
-    object-position: center 38%;
-    mask-image: linear-gradient(transparent, black 28% 68%, transparent);
+@container (max-width: 57dvh) {
+  /* Keep both hands in the insert and both faces in the following wide shot. */
+  main.cinema #scene img:is([src*='/coil.webp'], [src*='/bridge.webp']) {
+    height: min(100%, 174cqw);
+    inset: 0;
+    margin-block: auto;
+    mask-image: linear-gradient(transparent, black 13% 87%, transparent);
   }
+}
+/* Size the uncut art so its central 59% fills the pane, then clip to that strip.
+   The clip travels with the cut during shake; neither face can enter the frame. */
+main.cinema #scene img[src*='/burst.webp'] {
+  inset: 50% auto auto 50%;
+  width: max(100cqw / 0.59, 74.15dvh); /* 866 / 1168 × cinema height */
+  height: auto;
+  translate: -48.5% -50%;
+  clip-path: inset(0 22% 0 19%);
 }
 main.cinema #scene:after {
   background: none;
 }
-#guide {
-  stroke: #91eafd;
-  stroke-width: 24;
-  opacity: 0.11;
+#loom {
+  align-self: stretch;
+  min-width: 0;
+  background: var(--night);
+  text-align: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-#weave[data-stage='water'] #guide {
-  stroke-width: 2;
-  stroke-dasharray: 4 9;
-  opacity: 0.55;
+#loom iframe {
+  width: 100%;
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  display: block;
+  border: 0;
 }
-#weave[data-stage='water'] #guide:has(+ #thread[d]) {
-  opacity: 0;
+#loom-loading:empty {
+  display: none;
 }
-#ends {
-  fill: #0c202a;
-  stroke: #a4fff8;
-  stroke-width: 2;
-  filter: drop-shadow(0 0 4px #5effef);
+#loom-loading:not(:empty) {
+  margin: 0;
+  padding: 72px 16px 12px;
 }
-#cursor {
-  stroke: white;
-  stroke-dasharray: 2 3;
-  stroke-width: 2;
-}
-#tip {
-  fill: #fff3b1;
-  stroke: none;
-}
-#miss {
-  stroke: #ff9783;
-  stroke-width: 4;
-  filter: drop-shadow(0 0 4px #310202);
-}
-#weave[data-failed='true'] #trace {
-  stroke: #ff806d;
-  opacity: 0.72;
-}
-#weave[data-failed='true'] + #gesture {
-  color: #ffd2c9;
-}
-#finish-thread {
+#loom-back,
+#loom-retry,
+#workshop {
   color: var(--gold);
-  padding-inline: 1.4rem;
+  padding-inline: 12px;
 }
-#thread,
-#trace {
-  stroke-linecap: round;
-  stroke-linejoin: round;
+#workshop {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
+main.loom-screen #sound {
+  right: max(8px, env(safe-area-inset-right));
+  top: max(5px, env(safe-area-inset-top));
+}
+
 #who.visitor {
   color: #e0bbff;
 }
@@ -345,9 +416,6 @@ main.cinema #scene:after {
   #read.dense,
   #read {
     background: transparent;
-  }
-  #spell {
-    margin-left: 48%;
   }
 }
 #next-arrow {
@@ -531,61 +599,6 @@ main.cinema #scene:after {
   stroke: var(--mint);
   stroke-width: 2.5;
 }
-#spell {
-  padding: 0 18px var(--pad);
-  text-align: center;
-  background: linear-gradient(transparent, #0a1423cc 30%, var(--night));
-  position: relative;
-}
-#finish-thread {
-  position: absolute;
-  bottom: env(safe-area-inset-bottom, 0px);
-  left: 50%;
-  transform: translateX(-50%);
-}
-#spell:has(#finish-thread:not([hidden])) #gesture {
-  font-size: 1rem;
-  padding-bottom: 20px;
-  margin-bottom: 0;
-}
-#weave {
-  display: block;
-  width: 100%;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  cursor: crosshair;
-}
-#weave svg {
-  width: 100%;
-  max-height: 38dvh;
-  pointer-events: none;
-  stroke-width: 3;
-}
-#thread {
-  stroke: #a3fff9;
-  filter: drop-shadow(0 0 6px #26d9ff);
-}
-#trace {
-  stroke: #ffda87;
-  filter: drop-shadow(0 0 5px #ff6f16);
-  stroke-width: 4;
-}
-#weave[data-stage='return'] #thread {
-  stroke-width: 10;
-}
-#weave[data-stage='return'] #guide {
-  opacity: 0;
-}
-#gesture {
-  min-height: 3em;
-  margin: 12px 0;
-  color: var(--ivory);
-  font:
-    1.15rem/1.45 Georgia,
-    serif;
-  text-wrap: balance;
-}
 nav {
   display: flex;
   align-items: center;
@@ -598,7 +611,7 @@ nav {
   padding: 0 8px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #scene img.enter {
+  #scene :is(img, .helix-shot).enter {
     animation:
       appear 0.38s ease-out,
       camera 4.7s ease-out both;
@@ -611,14 +624,6 @@ nav {
     to {
       scale: 1;
       translate: 0;
-    }
-  }
-  #ends {
-    animation: rings 1.2s ease-in-out 4;
-  }
-  @keyframes rings {
-    50% {
-      stroke-width: 4;
     }
   }
   #scene img,
@@ -701,8 +706,18 @@ nav {
   #ending h2 {
     margin-bottom: 12px;
   }
+  #scene img[src*='/knowing.webp'] {
+    left: calc(26% - var(--portrait-width) / 2);
+  }
+  #scene .helix-shot {
+    left: 26%;
+    width: min(52%, 70dvh);
+  }
   main.cinema #scene img {
     width: 100%;
+  }
+  main.cinema #scene img[src*='/coil.webp'] {
+    object-position: center 70%;
   }
   #puzzle {
     display: grid;
