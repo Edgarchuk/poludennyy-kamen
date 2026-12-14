@@ -186,7 +186,7 @@ button:disabled {
   border-radius: 5px;
   text-shadow: 0 1px 3px #000;
 }
-.trace {
+:is(.trace, .trace-contact) {
   position: absolute;
   top: -22%;
   left: 50%;
@@ -225,6 +225,15 @@ button:disabled {
 .end .plate {
   stroke-dasharray: 3 4;
   fill: #091627;
+}
+.probe-contact :is(.trace, .trace-contact) {
+  color: #e1ccff;
+}
+.probe-contact:not(.lit, .miss) .plate {
+  stroke: #d5bbff;
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+  filter: drop-shadow(0 0 5px #bc95ff88);
 }
 .end.lit .plate {
   stroke-dasharray: none;
@@ -454,7 +463,7 @@ dialog p {
   font-size: 0.76rem;
   margin-top: 1px;
 }
-.story .trace {
+.story :is(.trace, .trace-contact) {
   font-size: clamp(0.62rem, 3.1cqi, 0.78rem);
 }
 #back {

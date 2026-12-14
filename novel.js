@@ -223,7 +223,7 @@ function loadLoom() {
   child.addEventListener('load', () => {
     if (frame === child) attachLoom();
   }, { once: true });
-  child.src = 'loom/?embed&v=story-5';
+  child.src = 'loom/?embed&v=story-6';
   frame = child;
   loom.append(child);
 }

@@ -129,8 +129,14 @@
     );
   }
   const plate = '<rect class="plate" x="-28" y="-29" width="56" height="58" rx="17"/>';
+  const pairedProbe = () => level.index === 4 && level.grip === 0;
+  function probeLabelClass(i) {
+    if (level.index !== 4) return '';
+    if (i === level.grip) return 'trace';
+    return pairedProbe() && i === 2 ? 'trace-contact' : '';
+  }
   function marker(i) {
-    if (level.index !== 4 || level.grip !== i) return '';
+    if (!probeLabelClass(i)) return '';
     return '<path stroke="#d5bbff" d="M-30 -20l-4 4 4 4 4 -4Z"/>';
   }
   function target(i) {
@@ -161,9 +167,11 @@
     if (source) b.style.setProperty('--tone', hue[id]);
     const mark = end >= 0 ? target(end) : '<circle class="plate" r="27"/>' + icons[id];
     b.innerHTML = `<svg aria-hidden="true" viewBox="-34 -34 68 68">${mark}</svg><span class="name">${level.names[id]}</span>`;
-    if (level.index === 4 && level.grip === end) {
+    const traceClass = probeLabelClass(end);
+    if (traceClass) {
+      if (pairedProbe()) b.classList.add('probe-contact');
       const trace = document.createElement('span');
-      trace.className = 'trace';
+      trace.className = traceClass;
       trace.textContent = level.mark;
       b.append(trace);
     }
@@ -318,7 +326,7 @@
           level.choice && !outcome
             ? ', один из двух концов столба'
             : ', цель: ' + label[(outcome?.goals ?? level.goals)[i]];
-      if (level.index === 4 && i === level.grip) desc += ', ' + level.mark;
+      if (probeLabelClass(i)) desc += ', ' + level.mark;
       if (host?.story && level.index === 4 && i === 0 && level.goals[i] === 'water')
         desc += ' у основания столба';
       if (level.index === 6 && i >= 0) desc += ', ' + ['слева', 'в центре', 'справа'][i];
