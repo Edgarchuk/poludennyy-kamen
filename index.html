@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="resonance.css?v=traces-1" />
     <link rel="stylesheet" href="traces.css?v=loupe-4" />
     <link rel="stylesheet" href="conduit.css?v=equal-3" />
+    <link rel="stylesheet" href="assay.css?v=assay-4" />
     <link rel="preload" as="image" href="art/duet.webp" />
   </head>
   <body>
@@ -104,6 +105,17 @@
           <button id="route-help">Подсказка</button>
         </div>
       </section>
+      <section id="assay" hidden>
+        <div id="assay-field" role="group" aria-labelledby="assay-title" aria-describedby="assay-note">
+          <svg id="assay-map" viewBox="0 0 340 340" aria-hidden="true"></svg>
+          <div id="assay-points"></div>
+        </div>
+        <div>
+          <p id="assay-title" class="small"></p>
+          <p id="assay-note" role="status" aria-atomic="true"></p>
+          <button id="assay-help">Подсказка</button>
+        </div>
+      </section>
       <section id="puzzle" hidden>
         <h2 id="task" tabindex="-1"></h2>
         <div
@@ -164,17 +176,17 @@
         </nav>
       </section>
       <section id="ending" hidden>
-        <p class="small">Конец четвёртой главы</p>
-        <h2>На равных</h2>
+        <p class="small">Конец пятой главы</p>
+        <h2>Алхимический разбор</h2>
         <button id="restart" class="primary">Сыграть заново</button>
         <button id="training">Практикум рун</button>
       </section>
       <noscript>Для чтения включи JavaScript.</noscript>
     </main>
     <script src="runes.js?v=traces-1"></script>
-    <script src="sound.js?v=equal-2"></script>
-    <script src="story.js?v=equal-2"></script>
-    <script src="effects.js?v=equal-2"></script>
+    <script src="sound.js?v=assay-4"></script>
+    <script src="story.js?v=assay-4"></script>
+    <script src="effects.js?v=assay-4"></script>
     <script src="thread-path.js?v=traces-1"></script>
     <script src="spell.js?v=traces-1"></script>
     <script src="embers.js?v=traces-1"></script>
@@ -182,7 +194,9 @@
     <script src="traces.js?v=loupe-4"></script>
     <script src="resonance.js?v=traces-1"></script>
     <script src="conduit.js?v=equal-2"></script>
-    <script src="exchange.js?v=equal-2"></script>
-    <script src="novel.js?v=equal-3"></script>
+    <script src="exchange.js?v=assay-4"></script>
+    <script src="alchemy.js?v=assay-4"></script>
+    <script src="assay.js?v=assay-4"></script>
+    <script src="novel.js?v=assay-4"></script>
   </body>
 </html>

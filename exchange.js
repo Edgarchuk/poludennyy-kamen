@@ -214,5 +214,5 @@ const exchange = (() => {
     board.children[Conduit.source(counter)[0]].focus({ preventScroll: true });
     if (flow.solved) complete();
   }
-  return { begin, startOver };
+  return { begin, startOver, history: readSave };
 })();

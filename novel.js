@@ -7,11 +7,13 @@ const key = 'noon:evening:3';
 const second = story.findIndex((beat) => beat[0] === 'adelina');
 const third = story.findIndex((beat) => beat[0] === 'palms');
 const fourth = story.findIndex((beat) => beat[0] === 'sunrise');
+const fifth = story.findIndex((beat) => beat[0] === 'shortfire');
 const contents = [
   [0, 'I · Чужой поток', 'duet'],
   [second, 'II · Совместимость', 'together'],
   [third, 'III · Следы', 'threshold'],
   [fourth, 'IV · На равных', 'standoff'],
+  [fifth, 'V · Алхимический разбор', 'unpick'],
 ];
 let page = 0,
   shotId = 0;
@@ -40,6 +42,9 @@ const magicFrames = {
   lens: 'braceletbeam',
   filter: 'sieve',
   intercept: 'divert',
+  separate: 'unpick',
+  diffuse: 'airflow',
+  reveal: 'scrutiny',
 };
 const shot = (beat) => (typeof beat === 'string' ? magicFrames[beat] : beat?.[0]);
 const revisedPortraits = new Set([
@@ -60,17 +65,35 @@ const revisedPortraits = new Set([
   'shrugging',
   'whose',
 ]);
-const newArt = new Set([...story.slice(fourth).map(shot), 'weakpoint']);
+const newArt = new Set([...story.slice(fourth, fifth).map(shot), 'weakpoint']);
+const alchemyArt = new Set([...story.slice(fifth).map(shot), 'scatter']);
 const imagePath = (name) =>
   'art/' +
   name +
   '.webp' +
-  (newArt.has(name) ? '?v=equal-2' : revisedPortraits.has(name) ? '?v=loupe-4' : '');
+  (alchemyArt.has(name)
+    ? '?v=assay-4'
+    : newArt.has(name)
+      ? '?v=equal-2'
+      : revisedPortraits.has(name)
+        ? '?v=loupe-4'
+        : '');
 function prime(name) {
   const img = new Image();
   img.src = imagePath(name);
   return img;
 }
+// Keep hands in frame when the phone is taller than the painted scene.
+const framed = new Set([
+  'probe',
+  'halt',
+  'warning',
+  'strain',
+  'blink',
+  'edgar',
+  'scrutiny',
+  'influence',
+]);
 function picture(name, close = false, instant = false) {
   const id = ++shotId,
     file = imagePath(name),
@@ -83,6 +106,7 @@ function picture(name, close = false, instant = false) {
   }
   const img = prime(name);
   img.alt = '';
+  img.classList.toggle('framed', framed.has(name));
   img.classList.toggle('close', close);
   function put() {
     if (id !== shotId) return;
@@ -92,6 +116,8 @@ function picture(name, close = false, instant = false) {
     }
     img.classList.add('enter');
     scene.replaceChildren(prior, img);
+    if (alchemyArt.has(name))
+      prior.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' });
     setTimeout(() => prior.remove(), 440);
   }
   if (img.complete && img.naturalWidth) put();
@@ -100,7 +126,17 @@ function picture(name, close = false, instant = false) {
 function show(screen) {
   if (screen !== 'resonance') resonance.stop();
   if (screen !== 'cinema') $('#cinematic-cue').textContent = '';
-  for (const id of ['title', 'read', 'puzzle', 'ending', 'spell', 'resonance', 'traces', 'conduit'])
+  for (const id of [
+    'title',
+    'read',
+    'puzzle',
+    'ending',
+    'spell',
+    'resonance',
+    'traces',
+    'conduit',
+    'assay',
+  ])
     $('#' + id).hidden = id !== screen;
   main.className = { title: 'cover', puzzle: 'magic', cinema: 'cinema' }[screen] || '';
   window.scrollTo(0, 0);
@@ -127,19 +163,25 @@ const chapters = [
   ['hands', 'counterpoint'],
   ['traceswall', 'reprise'],
   ['standoff', 'silence'],
+  ['shortfire', 'assay'],
+  ['grit', 'silence'],
+  ['airflow', 'assay'],
+  ['daydoor', 'undertone'],
+  ['hotwall', 'silence'],
 ].map(([frame, id]) => [story.findIndex((b) => shot(b) === frame), id]);
 function render() {
   const beat = story[page];
   if (page === second) soundtrack.blend(0);
   if (page === fourth) exchange.startOver();
+  if (page === fifth) assay.reset();
   try {
     localStorage.setItem(key, beat === undefined ? '0' : String(page));
   } catch {}
   if (beat === undefined) {
-    picture('standoff');
+    picture('hotwall');
     show('ending');
-    effects.scene('standoff');
-    soundtrack.set('morning');
+    effects.scene('hotwall');
+    soundtrack.set('undertone');
     $('#restart').focus({ preventScroll: true });
     return;
   }
@@ -154,6 +196,12 @@ function render() {
     .find((s) => s !== name);
   if (upcoming) prime(upcoming);
   if (typeof beat === 'string') {
+    if (beat === 'separate' || beat === 'diffuse' || beat === 'reveal') {
+      show('assay');
+      effects.scene('');
+      assay.begin(beat);
+      return;
+    }
     if (beat === 'filter' || beat === 'intercept') {
       show('conduit');
       effects.scene('');
@@ -185,8 +233,8 @@ function render() {
   }
   const [, who, line, cue] = beat;
   show('read');
-  if ((name === 'empty' || name === 'traceswall') && traces.restore())
-    effects.remnants(Embers.project(traces.restore()), traces.echoes(), name === 'traceswall');
+  if ((name === 'empty' || name === 'traceswall' || name === 'hotwall') && traces.restore())
+    effects.remnants(Embers.project(traces.restore()), traces.echoes(), name !== 'empty');
   else effects.scene(name);
   if (cue) soundtrack.hit(cue);
   const parts = line.split('\n');
@@ -235,7 +283,7 @@ function practice(n) {
   $('#task').focus({ preventScroll: true });
 }
 start.onclick = () => {
-  if (/^#chapter-[1-4]$/.test(location.hash))
+  if (/^#chapter-[1-5]$/.test(location.hash))
     history.replaceState(null, '', location.pathname + location.search);
   soundtrack.unlock();
   render();

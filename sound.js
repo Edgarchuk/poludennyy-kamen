@@ -20,6 +20,8 @@ const soundtrack = (() => {
     morning: [0, 0, 0.12, 0, 0, 0, 0, 0.43],
     counterpoint: [0, 0, 0.1, 0, 0, 0, 0, 0, 0.45],
     reprise: [0, 0, 0.1, 0.15, 0.16, 0, 0, 0, 0.21],
+    assay: [0, 0, 0.1, 0, 0, 0, 0, 0, 0, 0.43],
+    undertone: [0, 0, 0.1, 0, 0, 0, 0, 0, 0, 0, 0.54],
     question: [0, 0, 0.17, 0.42, 0.25],
   };
   let context,
@@ -78,6 +80,8 @@ const soundtrack = (() => {
     'prism',
     'morning',
     'counterpoint',
+    'assay',
+    'undertone',
   ];
   function fade(id, i) {
     beds
@@ -128,6 +132,7 @@ const soundtrack = (() => {
       });
       if (scene === 'solo' || scene === 'counterpoint') clip('whoosh');
       if (scene === 'counterpoint') clip('crackle');
+      if (scene === 'assay') clip('unbind');
       duet();
     }
   }

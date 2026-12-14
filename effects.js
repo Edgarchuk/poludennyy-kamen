@@ -50,6 +50,11 @@ const effects = (() => {
     stop();
     if (!name || reduced.matches) return;
     const aqua = [
+      'airflow',
+      'scatter',
+      'strain',
+      'whisper',
+      'influence',
       'sieve',
       'partners',
       'coverpair',
@@ -79,6 +84,12 @@ const effects = (() => {
       'lastdrop',
     ].includes(name);
     const sparks = [
+      'shortfire',
+      'sunder',
+      'influence',
+      'grit',
+      'deepline',
+      'hotwall',
       'hands',
       'duel',
       'pressure',
