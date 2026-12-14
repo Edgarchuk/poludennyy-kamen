@@ -223,7 +223,7 @@ function loadLoom() {
   child.addEventListener('load', () => {
     if (frame === child) attachLoom();
   }, { once: true });
-  child.src = 'loom/?embed&v=story-6';
+  child.src = 'loom/?embed&v=story-9';
   frame = child;
   loom.append(child);
 }
@@ -262,7 +262,7 @@ async function leaveLoom(index, edges) {
   page++;
   render();
 }
-function render() {
+function render({ fromReadPointer = false } = {}) {
   const beat = story[page];
   if (page === second) soundtrack.blend(0);
   if (page === fourth) exchange.startOver();
@@ -321,6 +321,7 @@ function render() {
       if (beat === 'pulse') soundtrack.blend(0);
       openLoom(storyLoom.enter(index), {
         story: true,
+        fromReadPointer: fromReadPointer && !read.hidden,
         onChange(edges) {
           storyLoom.saveDraft(index, edges);
           storyLoom.persist(page);
@@ -391,7 +392,7 @@ start.onclick = () => {
   soundtrack.unlock();
   render();
 };
-read.onclick = async () => {
+read.onclick = async (event) => {
   if (read.hidden) return;
   if (page === burstBeat) {
     const end = 'end' + storyLoom.enter(3).level.grip;
@@ -401,7 +402,7 @@ read.onclick = async () => {
     await effects.burst(water && fire ? ThreadPath.impact(water, fire) : { power: 1, drift: 0 });
   }
   page++;
-  render();
+  render({ fromReadPointer: event.detail > 0 });
 };
 cast.onclick = () => {
   if (mode === 'won') {

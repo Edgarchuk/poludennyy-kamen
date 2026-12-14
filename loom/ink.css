@@ -235,6 +235,22 @@ button:disabled {
   stroke-dasharray: 3 3;
   filter: drop-shadow(0 0 5px #bc95ff88);
 }
+.entry-changed .plate {
+  stroke-width: 2.2;
+  stroke-dasharray: 3 3;
+}
+.entry-caption {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: #0d192b;
+  color: var(--gold);
+  font: 600 clamp(0.74rem, 3.85cqi, 0.9rem) / 1.2 system-ui;
+}
 .end.lit .plate {
   stroke-dasharray: none;
   stroke: var(--mint);

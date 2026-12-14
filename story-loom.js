@@ -102,6 +102,7 @@ const StoryLoom = ((rules) => {
           quoteBy: index === 5 ? 'Аделина' : '',
         },
         edges,
+        completed: done[index - 1],
       };
     }
     function saveDraft(index, record) {

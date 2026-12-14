@@ -51,7 +51,9 @@
     mode = 'edit',
     sound = false,
     host = null,
-    session = 0;
+    session = 0,
+    entryBefore = null,
+    ignorePointerCastUntil = 0;
   const clips = {};
   function play(name) {
     if (host) {
@@ -139,6 +141,27 @@
     if (!probeLabelClass(i)) return '';
     return '<path stroke="#d5bbff" d="M-30 -20l-4 4 4 4 4 -4Z"/>';
   }
+  function entryComparison(completed) {
+    const { index, grip } = level;
+    if (!host?.story || ![3, 5].includes(index) || !edges.length) return null;
+    // A winning draft can still be a different drawing. Match links and ink.
+    if (
+      completed?.length !== edges.length ||
+      !completed.every(({ from, to, ink }) =>
+        edges.some(
+          (edge) =>
+            edge.from === from && edge.to === to && JSON.stringify(edge.ink) === JSON.stringify(ink),
+        ),
+      )
+    )
+      return null;
+    const outcome = Loom.run(Loom.scene(index - 1, grip), completed);
+    return outcome.won
+      ? outcome.actual.map((value, i) => (value === level.goals[i] ? null : value))
+      : null;
+  }
+  const entryGoalNames = { 'fire:water': 'Огонь внутри', 'water:bolt': 'Вода внутри', bolt: 'Искра' };
+  const entryGoalName = (type) => entryGoalNames[type] ?? label[type];
   function target(i) {
     return `${plate}${marker(i)}<g class="wanted">${signal(level.goals[i])}</g>`;
   }
@@ -167,6 +190,16 @@
     if (source) b.style.setProperty('--tone', hue[id]);
     const mark = end >= 0 ? target(end) : '<circle class="plate" r="27"/>' + icons[id];
     b.innerHTML = `<svg aria-hidden="true" viewBox="-34 -34 68 68">${mark}</svg><span class="name">${level.names[id]}</span>`;
+    if (entryBefore?.[end]) {
+      b.classList.add('entry-changed');
+      const goal = entryGoalName(level.goals[end]);
+      if (goal !== level.names[id]) {
+        const caption = document.createElement('span');
+        caption.className = 'entry-caption';
+        caption.textContent = goal;
+        b.append(caption);
+      }
+    }
     const traceClass = probeLabelClass(end);
     if (traceClass) {
       if (pairedProbe()) b.classList.add('probe-contact');
@@ -191,6 +224,7 @@
   function load(data) {
     session++;
     ({ level, edges } = data);
+    entryBefore = entryComparison(data.completed);
     selected = tail = drag = null;
     history = [];
     mode = 'edit';
@@ -326,6 +360,7 @@
           level.choice && !outcome
             ? ', один из двух концов столба'
             : ', цель: ' + label[(outcome?.goals ?? level.goals)[i]];
+      if (entryBefore?.[i]) desc += ', до перехода: ' + label[entryBefore[i]];
       if (probeLabelClass(i)) desc += ', ' + level.mark;
       if (host?.story && level.index === 4 && i === 0 && level.goals[i] === 'water')
         desc += ' у основания столба';
@@ -351,16 +386,20 @@
           : 'Пустить эфир';
     help.textContent = mode === 'won' && !host ? (level.index === 6 ? 'С начала' : 'Повторить') : 'Руны';
   }
-  function edit() {
+  function edit(discardEntry = false) {
     selected = tail = null;
-    // When tracing a correction, keep the comparison until a line changes.
-    if (mode === 'edit') return;
+    // Keep the incoming comparison through selection, but never predict a changed drawing.
+    if (mode === 'edit' && !(discardEntry && entryBefore)) return;
+    entryBefore = null;
     mode = 'edit';
     $('#swap').hidden = !level.choice;
     art(level.art);
-    for (const n of board.querySelectorAll('button')) n.classList.remove('lit', 'miss', 'live');
+    for (const n of board.querySelectorAll('button'))
+      n.classList.remove('lit', 'miss', 'live', 'entry-changed');
     level.ends.forEach((id, i) => {
-      button(id).querySelector('svg').innerHTML = target(i);
+      const node = button(id);
+      node.querySelector('.entry-caption')?.remove();
+      node.querySelector('svg').innerHTML = target(i);
     });
   }
   function draw(route, byTap = false) {
@@ -381,7 +420,7 @@
     history.push(edges);
     if (history.length > 60) history.shift();
     edges = working;
-    edit();
+    edit(true);
     if (byTap && !removed && Loom.outputs(last.to) && !edges.some((e) => e.from === last.to))
       tail = last.to;
     play('glass');
@@ -401,6 +440,7 @@
   }
   function tap(id) {
     if (drag || mode === 'run') return;
+    ignorePointerCastUntil = 0;
     const from =
       selected ??
       (Loom.inputs(id) && (!Loom.outputs(id) || !edges.some((e) => e.to === id || e.from === id))
@@ -549,7 +589,7 @@
   }
   async function run() {
     const currentSession = session;
-    edit();
+    edit(true);
     paint();
     mode = 'run';
     refresh();
@@ -606,7 +646,9 @@
     else say(`${endName(level.ends[missing])}: сюда эфир не дошёл. Проверь линии от источника.`, 'fail');
   }
   const waterType = 'water:thread';
-  cast.onclick = () => {
+  cast.onclick = (event) => {
+    if (event.detail > 0 && performance.now() < ignorePointerCastUntil) return;
+    ignorePointerCastUntil = 0;
     if (drag || mode === 'run') return;
     if (mode === 'won') {
       if (host?.story) {
@@ -627,7 +669,8 @@
   };
   undo.onclick = () => {
     if (mode === 'run' || drag) return;
-    edit();
+    ignorePointerCastUntil = 0;
+    edit(true);
     edges = history.pop() ?? edges.slice(0, -1);
     refresh();
     save();
@@ -641,7 +684,11 @@
     }
     $('dialog').showModal();
   };
+  board.addEventListener('pointerdown', () => {
+    ignorePointerCastUntil = 0;
+  });
   board.addEventListener('keydown', (event) => {
+    ignorePointerCastUntil = 0;
     if (event.key !== 'Escape' || mode === 'run') return;
     if (drag) cancel({ pointerId: drag.pid, type: 'keydown' });
     else if (selected || tail) {
@@ -664,6 +711,8 @@
         $('dialog').close();
         window.scrollTo(0, 0);
         $('h1').focus({ preventScroll: true });
+        // Pointer click counts can restart at one when the book hands off to this frame.
+        ignorePointerCastUntil = host.story && host.fromReadPointer ? performance.now() + 320 : 0;
       },
     };
   } else {
